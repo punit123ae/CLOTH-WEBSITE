@@ -1,0 +1,16 @@
+INSERT OR IGNORE INTO products(id,name,collection,description,price,color,image,kind,stock,active) VALUES
+('demo-1','Alpine Layers','seasonal','Illustrated sample. Replace before opening orders.','249900','#849087','','coat','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-2','Sandstone Set','seasonal','Illustrated sample. Replace before opening orders.','199900','#b9a18a','','shirt','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-3','After Hours','seasonal','Illustrated sample. Replace before opening orders.','289900','#343743','','coat','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-4','Transit Jacket','lookbook','Illustrated sample. Replace before opening orders.','399900','#535b57','','coat','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-5','Field Overshirt','lookbook','Illustrated sample. Replace before opening orders.','229900','#a19d86','','shirt','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-6','Contour Knit','lookbook','Illustrated sample. Replace before opening orders.','189900','#a9a4ad','','hood','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-7','Moss','studio','Illustrated sample. Replace before opening orders.','149900','#727d4b','','hood','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-8','Papaya','studio','Illustrated sample. Replace before opening orders.','149900','#d07945','','hood','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-9','Ink','studio','Illustrated sample. Replace before opening orders.','149900','#353843','','hood','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-10','Orchid','studio','Illustrated sample. Replace before opening orders.','149900','#9a7b96','','hood','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-11','Dune Trench','rail','Illustrated sample. Replace before opening orders.','449900','#b8a38c','','coat','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-12','Midnight Tailoring','rail','Illustrated sample. Replace before opening orders.','389900','#34343b','','coat','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-13','Ivory Form','rail','Illustrated sample. Replace before opening orders.','279900','#e3d8be','','dress','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-14','Oxblood Slip','rail','Illustrated sample. Replace before opening orders.','299900','#783d45','','dress','{"S": 8, "M": 10, "L": 8, "XL": 5}','1'),
+('demo-15','Slate Layer','rail','Illustrated sample. Replace before opening orders.','259900','#85888a','','shirt','{"S": 8, "M": 10, "L": 8, "XL": 5}','1');
