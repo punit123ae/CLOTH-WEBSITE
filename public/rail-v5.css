@@ -1,0 +1,50 @@
+/* Section 04 — The Rail */
+#rail .rail-stage{--w:195px;height:600px;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none;isolation:isolate;overflow:hidden;background:radial-gradient(45% 75% at 50% 0,#fff1d640,transparent 75%),radial-gradient(30% 60% at 12% 0,#ffe8c426,transparent 75%),radial-gradient(30% 60% at 88% 0,#ffe8c426,transparent 75%),linear-gradient(#2d2824,#4a423a 70%,#2a241f 70.2%,#17130f)}
+#rail .rail-stage.dragging,#rail .rail-stage.dragging .rp{cursor:grabbing}
+#rail .rail-background{top:36%;left:0;right:0;text-align:center;font-size:clamp(70px,13vw,190px);color:#f4e3cc0f;white-space:nowrap}
+/* floor boards in perspective, then the vignette that lights the middle of the rail */
+#rail .rail-floor{left:-40%;right:-40%;height:30%;z-index:1;background:repeating-linear-gradient(90deg,#f6e2c414 0 1px,transparent 1px 90px);transform-origin:bottom;transform:perspective(380px) rotateX(48deg)}
+#rail .rail-stage:after{content:"";position:absolute;inset:0;z-index:5;pointer-events:none;background:linear-gradient(90deg,#0f0c0ae6,transparent 20% 80%,#0f0c0ae6)}
+#rail .rail-line{top:64px;height:9px;z-index:2;border-radius:9px;background:linear-gradient(#fff3cf,#b8924f 40%,#5d431f);box-shadow:0 12px 18px #0008}
+#rail #railTrack .rp{position:absolute;left:0;top:55px;width:var(--w);height:470px;padding:0;transform-origin:50% 12px;will-change:transform;color:#f6ecdf;cursor:pointer}
+#rail .rp img{position:absolute;pointer-events:none}
+#rail .rp-hanger{left:9%;width:82%;top:0;z-index:2;filter:drop-shadow(0 5px 4px #0007)}
+#rail .rp-cloth{position:absolute;inset:0;transform-origin:50% 40px}
+/* --k is the shoulder height of each illustrated garment inside its 300-wide artwork */
+#rail .rp{--k:90}
+#rail .rp-hood{--k:92}
+#rail .rp-coat{--k:84}
+#rail .rp-dress{--k:56}
+#rail .rp-garment,#rail .rp-shade{left:0;width:100%;top:calc(var(--w)*.31 - var(--w)*var(--k)/300);height:calc(var(--w)*1.367);object-fit:contain;object-position:50% 0}
+#rail .rp-photo .rp-garment,#rail .rp-photo .rp-shade{top:36px;height:calc(var(--w)*1.5)}
+#rail .rp-garment{z-index:1;filter:drop-shadow(0 14px 12px #0006);transition:filter .3s,translate .35s}
+#rail .rp-shade{translate:20px 18px;opacity:.38;filter:brightness(0) blur(9px)}
+#rail .rp:hover .rp-garment,#rail .rp:focus-visible .rp-garment{translate:0 8px;filter:brightness(1.12) drop-shadow(0 24px 18px #0009)}
+#rail .rp-tag{position:absolute;left:4%;right:4%;bottom:0;display:grid;gap:3px;text-align:center;text-shadow:0 1px 8px #000}
+#rail .rp-tag strong{font:400 15px Georgia,serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#rail .rp-tag small{font-size:11px;color:#d8c3a5}
+#rail .rail-stage .empty{color:#f6ecdf}
+.store dialog.rail-preview{width:min(1000px,calc(100vw - 24px));max-height:92svh;padding:0;background:#faf8f4;animation:rv-in .45s cubic-bezier(.16,1,.3,1)}
+.store dialog.rail-preview::backdrop{background:#0d0a08e0}
+.rail-preview #modalBody{display:grid;grid-template-columns:1.15fr 1fr;gap:0}
+.rail-preview .modal-close{z-index:3}
+.rv-art{position:relative;min-height:min(640px,92svh);overflow:hidden;background:radial-gradient(50% 55% at 50% 28%,#ffffff55,transparent 72%),linear-gradient(170deg,color-mix(in srgb,var(--c) 45%,#4a423a),#17130f)}
+.rv-art img{position:absolute;inset:7% 8%;width:84%;height:86%;object-fit:contain;filter:drop-shadow(0 34px 24px #000a);transition:transform .25s;animation:rv-garment .7s cubic-bezier(.16,1,.3,1)}
+.rv-step{position:absolute;bottom:16px;width:44px;height:44px;border-radius:50%;border:1px solid #fff8;color:#fff;background:#0005}
+.rv-step.prev{left:16px}
+.rv-step.next{right:16px}
+.rv-info{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:44px 34px;min-width:0}
+@keyframes rv-in{from{opacity:0;transform:translateY(24px) scale(.97)}}
+@keyframes rv-garment{from{opacity:0;translate:0 -30px;rotate:-3deg}}
+@media(max-width:760px){
+#rail .rail-stage{height:470px}
+#rail .rp-tag strong{font-size:12px}
+#rail #railTrack .rp{height:370px}
+.rail-preview #modalBody{grid-template-columns:minmax(0,1fr)}
+.rv-art{min-height:48svh}
+.rv-info{padding:22px 18px}
+}
+@media(prefers-reduced-motion:reduce){
+.store dialog.rail-preview,.rv-art img{animation:none}
+#rail .rp-garment,.rv-art img{transition:none}
+}
