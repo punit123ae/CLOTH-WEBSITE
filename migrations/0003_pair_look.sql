@@ -1,0 +1,1 @@
+ALTER TABLE products ADD COLUMN pair_image TEXT NOT NULL DEFAULT '';
