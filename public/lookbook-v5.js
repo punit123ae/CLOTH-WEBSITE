@@ -15,7 +15,18 @@ function setZoom(on){
   zoomBtn.textContent=zoomed?'− Zoom out':'＋ Zoom';zoomBtn.setAttribute('aria-pressed',String(zoomed));
   closeSpots();if(!zoomed){view.style.removeProperty('--zx');view.style.removeProperty('--zy')}
 }
-const closeSpots=()=>view.querySelectorAll('.hotspot.open').forEach(h=>{h.classList.remove('open');h.firstChild.setAttribute('aria-expanded','false')});
+const card=el('div',undefined,'hotspot-pop');stage.append(card);
+function closeSpots(){card.classList.remove('open');view.querySelectorAll('.hotspot.open').forEach(h=>{h.classList.remove('open');h.firstChild.setAttribute('aria-expanded','false')})}
+function placeCard(dot){
+  const s=stage.getBoundingClientRect(),d=dot.getBoundingClientRect(),w=card.offsetWidth,h=card.offsetHeight,x=d.left+d.width/2-s.left,y=d.top+d.height/2-s.top;
+  const fit=(v,max)=>Math.max(10,Math.min(v,max-10));
+  let left=x+24,top=y-20;
+  if(left+w>s.width-10)left=x-24-w;
+  if(left<10){left=x-w/2;top=y+24+h<s.height-10?y+24:y-24-h}
+  card.style.left=fit(left,s.width-w)+'px';card.style.top=fit(top,s.height-h)+'px';
+}
+for(const type of ['pointerdown','pointerup'])card.addEventListener(type,e=>e.stopPropagation());
+addEventListener('resize',closeSpots);
 
 function roll(n){
   const digits=String(n).padStart(2,'0');
@@ -38,12 +49,16 @@ function quickView(p){
 }
 
 function hotspot([x,y],i,title,text,action){
-  const h=el('div',undefined,'hotspot'+(x>50?' flip':'')),pop=el('div',undefined,'hotspot-pop');
+  const h=el('div',undefined,'hotspot');
   h.style.left=x+'%';h.style.top=y+'%';h.style.setProperty('--d',i*.18+'s');
-  const dot=btn('+',()=>{const was=h.classList.contains('open');closeSpots();h.classList.toggle('open',!was);dot.setAttribute('aria-expanded',String(!was))},'hotspot-dot');
+  const dot=btn('+',e=>{
+    const was=h.classList.contains('open');closeSpots();if(was)return;
+    h.classList.add('open');dot.setAttribute('aria-expanded','true');
+    card.replaceChildren(el('strong',title),el('p',text));if(action)card.append(action);
+    placeCard(dot);card.classList.add('open');if(!e.detail)action?.focus({preventScroll:true});
+  },'hotspot-dot');
   dot.setAttribute('aria-label',title);dot.setAttribute('aria-expanded','false');
-  pop.append(el('strong',title),el('p',text));if(action)pop.append(action);
-  h.append(dot,pop);return h;
+  h.append(dot);return h;
 }
 
 function slide(p){

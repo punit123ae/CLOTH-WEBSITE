@@ -18,9 +18,8 @@
 #lookbook .zoomed .hotspot{opacity:0;visibility:hidden}
 #lookbook .hotspot-dot{position:absolute;left:-15px;top:-15px;width:30px;height:30px;padding:0;border-radius:50%;border:1px solid #fff;background:#1d1916aa;color:#fff;cursor:pointer;backdrop-filter:blur(6px);animation:look-pulse 2.4s var(--d) infinite;transition:transform .3s}
 #lookbook .hotspot.open .hotspot-dot{transform:rotate(45deg);background:#fff;color:#222}
-#lookbook .hotspot-pop{position:absolute;left:24px;top:-20px;width:min(210px,44vw);padding:14px;background:#faf6f0f2;color:#2a231e;box-shadow:0 20px 40px -18px #000a;text-align:left;opacity:0;visibility:hidden;translate:-8px 0;transition:.3s}
-#lookbook .hotspot.flip .hotspot-pop{left:auto;right:24px;translate:8px 0}
-#lookbook .hotspot.open .hotspot-pop{opacity:1;visibility:visible;translate:0 0}
+#lookbook .hotspot-pop{position:absolute;z-index:4;width:min(220px,calc(100% - 20px));padding:14px;background:#faf6f0f7;color:#2a231e;box-shadow:0 20px 40px -18px #000a;text-align:left;opacity:0;visibility:hidden;translate:0 8px;transition:opacity .25s,translate .25s,visibility .25s}
+#lookbook .hotspot-pop.open{opacity:1;visibility:visible;translate:0 0}
 #lookbook .hotspot-pop strong{font:400 17px Georgia,serif}
 #lookbook .hotspot-pop p{font-size:12px;margin:6px 0 0;max-height:7.5em;overflow:auto;color:#5d5048}
 #lookbook .hotspot-pop button{margin-top:8px;color:#2a231e;text-decoration:underline}
