@@ -1,0 +1,54 @@
+/* Section 01 — Seasonal Studies */
+#seasonal{background:radial-gradient(90% 60% at 20% 0,#f1e7da,transparent),var(--paper)}
+#seasonal .season-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(22px,3vw,48px);align-items:stretch}
+#seasonal .season-stage{height:clamp(520px,74vh,700px);perspective:1100px;border-radius:200px 200px 4px 4px;background:radial-gradient(60% 55% at 50% 30%,#fff8ec,transparent 70%),linear-gradient(180deg,#d9c8b4,#c3ab93 72%,#a68c74);box-shadow:0 40px 70px -45px #4a331f99;isolation:isolate}
+#seasonal .season-stage:before{inset:14px;border-radius:190px 190px 2px 2px;z-index:1;pointer-events:none}
+/* receding studio floor */
+#seasonal .season-stage:after{content:"";position:absolute;left:-30%;right:-30%;bottom:0;height:34%;background:repeating-linear-gradient(90deg,#fff3 0 1px,transparent 1px 64px),linear-gradient(180deg,transparent,#6d523b55);transform-origin:bottom;transform:perspective(420px) rotateX(52deg);z-index:-1;pointer-events:none}
+#seasonal .season-ring{display:block;left:18%;width:64%;top:9%;height:auto;aspect-ratio:1;border:1px solid #fff8;border-radius:50%;z-index:-1;pointer-events:none;transform:translate3d(calc(var(--ry)*-1.1),calc(var(--rx)*1.1),0);transition:transform .35s}
+#seasonal .season-ring.second{left:9%;width:82%;top:2%;opacity:.45;transform:translate3d(calc(var(--ry)*-.5),calc(var(--rx)*.5),0)}
+#seasonal .season-image{inset:9% 4% 5%;overflow:visible;perspective:1100px;display:block}
+#seasonal .season-image>*{position:absolute;inset:0;margin:auto}
+#seasonal .pair-models{transform-style:preserve-3d;transform:rotateX(calc(var(--rx)*.3)) rotateY(calc(var(--ry)*.45));transition:transform .35s cubic-bezier(.2,.7,.2,1)}
+#seasonal .pair-figure{transform:translateZ(34px);animation:season-breathe 7s ease-in-out infinite}
+#seasonal .pair-figure.pair-1{transform:translateZ(-22px);margin-left:-1%;animation-delay:-3.2s}
+#seasonal .pair-base{filter:drop-shadow(14px 18px 14px #4b362640)}
+#seasonal .pair-garment.is-illustrated{transform-origin:50% 22%;transform:scale(1.2,1.18)}
+#seasonal .pair-garment.is-illustrated.pair-kind-dress{transform:scale(1.08,1.05)}
+#seasonal .pair-photo{transform:rotateX(calc(var(--rx)*.2)) rotateY(calc(var(--ry)*.3));transition:transform .35s}
+#seasonal .pair-seam{z-index:2;background:linear-gradient(105deg,transparent 42%,#fff2dc99 50%,transparent 58%)}
+#seasonal .pair-swap .pair-seam{animation:season-sweep 1s cubic-bezier(.3,.6,.2,1) both}
+#seasonal .season-annotation{left:50%;top:34px;translate:-50% 0;white-space:nowrap}
+#seasonal .season-note{right:auto;left:50%;translate:-50% 0;white-space:nowrap;max-width:94%;overflow:hidden;border-radius:30px;padding:7px 14px;backdrop-filter:blur(8px);z-index:3}
+#seasonal .season-arrow{position:absolute;z-index:3;top:50%;width:44px;height:44px;margin-top:-22px;border-radius:50%;border:1px solid #fff9;background:#fbf6eecc;color:#3b2f26;backdrop-filter:blur(8px);cursor:pointer;transition:transform .25s,background .25s}
+#seasonal .season-arrow:hover{background:#fff;transform:scale(1.08)}
+#seasonal .season-arrow.prev{left:24px}
+#seasonal .season-arrow.next{right:24px}
+#seasonal .season-arrow[hidden]{display:none}
+#seasonal .season-stage.drag-live{box-shadow:0 0 0 2px #fff,0 40px 80px -35px #4a331faa}
+#seasonal .season-stage.drop-ready{outline:2px dashed var(--accent);outline-offset:-12px}
+#seasonal .season-controls{min-width:0;justify-content:center}
+#seasonal .season-controls h3{font-size:clamp(32px,3.6vw,52px);line-height:1}
+#seasonal .choices{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:10px;padding:8px 2px 12px;scrollbar-width:thin}
+#seasonal .choice{flex:0 0 88px;height:116px;padding:6px;grid-template-rows:1fr auto;background:#fffdf9;border:1px solid var(--line);border-radius:44px 44px 6px 6px;cursor:grab;touch-action:pan-x;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .3s,box-shadow .3s,border-color .3s}
+#seasonal .choice:hover{transform:translateY(-5px);box-shadow:0 14px 22px -14px #4a331f88}
+#seasonal .choice.selected{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+#seasonal .choice img{height:78px;min-height:0;pointer-events:none}
+#seasonal .choice span{width:100%;font-size:9px;letter-spacing:.04em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.drag-ghost{position:fixed;left:0;top:0;width:130px;height:170px;pointer-events:none;z-index:999}
+.drag-ghost img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 22px 18px #2a1c1066)}
+@keyframes season-breathe{50%{translate:0 -4px}}
+@keyframes season-sweep{from{opacity:0;transform:translateX(-80%)}40%{opacity:1}to{opacity:0;transform:translateX(80%)}}
+@media(max-width:900px){
+#seasonal .season-layout{grid-template-columns:minmax(0,1fr);gap:0}
+#seasonal .season-stage{height:clamp(420px,118vw,620px);border-radius:140px 140px 4px 4px}
+#seasonal .season-stage:before{border-radius:130px 130px 2px 2px}
+#seasonal .season-image{inset:11% 0 8%}
+#seasonal .season-arrow{top:auto;bottom:52px}
+#seasonal .season-arrow.prev{left:20px}
+#seasonal .season-arrow.next{right:20px}
+}
+@media(prefers-reduced-motion:reduce){
+#seasonal .pair-figure,#seasonal .pair-seam{animation:none!important}
+#seasonal .pair-models,#seasonal .pair-photo,#seasonal .season-ring{transform:none;transition:none}
+}
