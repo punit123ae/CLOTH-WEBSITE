@@ -29,3 +29,7 @@
 - For visual changes actually open a local browser; check desktop (1440px) and mobile (390px), screenshots, console errors and network failures. If browser unavailable, mark visual tests unverified. Use no real customer/order data.
 - Validate origin/CSRF/auth, stock and order state, media access, sample restrictions, D1 compatibility, data preservation and old routes when relevant. Migrations additive and backward compatible; preserve migration history and test clean + upgraded DB. Do not run `npm run db:remote` or `npm run deploy` unless approved, with backup and rollback strategy.
 - Final report: changed files, behavior, real commands and results, visual evidence if relevant, remaining limits, migration/deploy steps and commit SHA only if actually pushed. Do not infer production health from mocks or syntax checks.
+
+## Design documentation
+- For visual work, read DESIGN.md and MOTION.md when relevant. Treat their current-state sections as observations and proposed directions as optional, never as feature authorization.
+
