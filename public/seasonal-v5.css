@@ -46,3 +46,5 @@
 #seasonal #resetImage{top:46px;left:3vw;right:auto;width:auto;font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){#seasonal #seasonChoices{overflow:auto;pointer-events:auto}}
+
+#seasonal .classic-reference-link{position:absolute;right:3vw;top:26px;z-index:7;font:11px monospace;text-decoration:underline;color:#51433d}@media(max-width:750px){#seasonal .classic-reference-link{top:12px;font-size:9px}#seasonal .classic-label{top:28px;font-size:9px}}
