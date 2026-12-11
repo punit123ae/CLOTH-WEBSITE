@@ -59,3 +59,19 @@
 #seasonal .pair-figure,#seasonal .pair-seam{animation:none!important}
 #seasonal .pair-models,#seasonal .pair-photo,#seasonal .season-ring{transform:none;transition:none}
 }
+
+
+/* Original Pairwell visual direction, retaining current catalog and private upload controls. */
+#seasonal{background:#f0e6e2}
+#seasonal .season-layout{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+#seasonal .season-stage{border-radius:2px;background:radial-gradient(ellipse at 50% 50%,#faf5f2,#e8d8d3);box-shadow:none}
+#seasonal .season-stage:before,#seasonal .season-stage:after,#seasonal .season-ring,#seasonal .pair-seam{display:none}
+#seasonal .season-image{inset:9% 4% 6%;overflow:hidden;isolation:isolate}
+#seasonal .pair-models,#seasonal .pair-photo{transform:none;transition:none}
+#seasonal .pair-figure,#seasonal .pair-figure.pair-1{transform:none;animation:none}
+#seasonal .season-image .pair-lightning{inset:0;width:100%;height:100%;position:absolute;z-index:4;pointer-events:none}
+#seasonal .choices{padding:12px 2px 16px;scroll-behavior:auto;overscroll-behavior-inline:contain}
+#seasonal .choice{border-radius:0;background:#faf5f3;flex-basis:120px;height:150px;box-shadow:none}
+#seasonal .choice img{height:106px}
+#seasonal .choice.selected{border-color:#ad8076;box-shadow:inset 0 0 0 1px #ad8076}
+@media(max-width:900px){#seasonal .season-layout{grid-template-columns:minmax(0,1fr);gap:18px}#seasonal .season-stage{height:clamp(380px,115vw,600px)}#seasonal .choice{flex-basis:96px;height:120px}#seasonal .choice img{height:82px}}
