@@ -13,7 +13,7 @@ const opts={count:8,collections:new Set(COLLECTIONS),sizes:new Set(['S','M','L',
 let drafts=[],busy=false,serial=0;
 const photoCache=new Map();
 function clearPhotoCache(){for(const p of photoCache.values())if(p?.preview)URL.revokeObjectURL(p.preview);photoCache.clear();pools.clear()}
-async function checkedPhoto(p){if(photoCache.has(p.id))return photoCache.get(p.id);try{const r=await fetch(p.src,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Photo unavailable');const blob=await r.blob();if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>8000000)throw Error('Unsupported photo');const preview=URL.createObjectURL(blob);try{const img=new Image();img.src=preview;await img.decode();const photo={...p,preview};photoCache.set(p.id,photo);return photo}catch(e){URL.revokeObjectURL(preview);throw e}}catch{photoCache.set(p.id,null);return null}}
+async function checkedPhoto(p){if(photoCache.get(p.id))return photoCache.get(p.id);try{const r=await fetch(p.src,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Photo unavailable');const blob=await r.blob();if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>8000000)throw Error('Unsupported photo');const preview=URL.createObjectURL(blob);try{const img=new Image();img.src=preview;await img.decode();const photo={...p,preview,blob};photoCache.set(p.id,photo);return photo}catch(e){URL.revokeObjectURL(preview);throw e}}catch(e){console.warn('Sample photo failed:',p.id,e.message);photoCache.set(p.id,null);return null}}
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),one=a=>a[rand(0,a.length-1)];
 
 function uniqueName(kind){
@@ -61,7 +61,7 @@ async function assignPhoto(d){
   if(!next&&current)return;
   d.photo=next;
   if(next?.color){d.color=next.color;d.colourName=next.colourName;d.name=one(WORDS)+' '+next.label;const taken=new Set([...state.products,...drafts.filter(x=>x!==d)].map(x=>x.name.toLowerCase()));while(taken.has(d.name.toLowerCase()))d.name=one(WORDS)+' '+next.label+' '+(++serial);d.description=next.label+'. Reference photograph for a demonstration product; not for sale.'}
-  d.photoError=next?'':'No usable photograph. Retry, choose a different provider, or remove this draft.';
+  d.photoError=next?'':'No usable photograph. Try Upload photo, retry the provider, or remove this draft.';
 }
 async function generate(){
   const cols=COLLECTIONS.filter(k=>opts.collections.has(k));
@@ -76,8 +76,8 @@ async function generate(){
 async function publishOne(d){
   let image='';
   if(d.photo){
-    const r=await fetch(d.photo.preview||d.photo.src);if(!r.ok)throw Error('A photo could not be downloaded. Pick another one.');
-    const prepared=await prepareProductImage(await r.blob(),{remove:opts.cut,fit:false,max:1100,quality:.82});image=await uploadBlob(prepared.blob);
+    let blob=d.photo.blob;if(!blob){const r=await fetch(d.photo.src);if(!r.ok)throw Error('A photo could not be downloaded. Pick another one.');blob=await r.blob()}
+    const prepared=await prepareProductImage(blob,{remove:opts.cut,fit:false,max:1100,quality:.82});image=await uploadBlob(prepared.blob);
   }
   const data={sample:true,name:d.name,collection:d.collection,description:d.description,price:d.price,color:d.color,kind:d.kind,stock:d.stock,image,pair_image:'',active:opts.visible};
   if(d.photo&&!state.upgrade)Object.assign(data,{credit:d.photo.credit,credit_url:d.photo.link});
@@ -100,11 +100,12 @@ function draftCard(d,i){
   n.maxLength=100;p.min=0;
   n.onchange=()=>d.name=n.value.trim()||d.name;p.onchange=()=>d.price=Math.max(0,Math.round(Number(p.value)*100));c.onchange=()=>d.collection=c.value;desc.onchange=()=>d.description=desc.value;co.onchange=()=>{d.color=co.value;render()};
   s.onchange=()=>{const stock={};for(const part of s.value.split(',')){const m=part.trim().match(/^([A-Za-z0-9 /.-]{1,12}):\s*(\d{1,5})$/);if(!m){s.value=Object.entries(d.stock).map(([k,v])=>k+':'+v).join(', ');return toast('Write stock as S:4, M:6')}stock[m[1].trim()]=Number(m[2])}d.stock=stock};
-  const photo=btn('Another photo',async()=>{photo.disabled=true;try{await assignPhoto(d);if(!d.photo)toast('No more photos for this type.')}catch(e){toast(e.message)}render()},'link');
+  const photo=btn('Another photo',async()=>{photo.disabled=true;try{pools.delete(d.provider+d.kind);await assignPhoto(d);if(!d.photo)toast('No more photos for this type.')}catch(e){toast(e.message)}render()},'link');
   photo.disabled=!d.requiresPhoto||busy;
+  const upload=el('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp';upload.hidden=true;upload.onchange=async()=>{const blob=upload.files[0];if(!blob)return;if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>8000000)return toast('Choose a JPEG, PNG or WebP under 8 MB.');const preview=URL.createObjectURL(blob);try{const img=new Image();img.src=preview;await img.decode();const id='local-'+(++serial),p={id,preview,blob,credit:'Owner-provided photograph',link:''};photoCache.set(id,p);d.photo=p;d.requiresPhoto=true;d.photoError='';render()}catch{URL.revokeObjectURL(preview);toast('Could not read the image. Choose another file.')}};const uploadButton=btn('Upload photo',()=>upload.click(),'link');
   const edit=el('details');edit.append(el('summary','Edit'),box('form',ln,lp,lc,lco,ls,ld));
   return box('product draft',art,el('strong',d.name),el('small',name(d.collection)+' · '+money(d.price)+' · '+d.colourName),d.photo?el('small',d.photo.credit+(drafts.filter(x=>x.photo?.id===d.photo.id).length>1?' · Reused reference photo':'')):el('small',d.requiresPhoto?'Missing photograph — publishing blocked':'Illustration (selected manually)'),
-    box('row tight',photo,btn('Regenerate',async()=>{const fresh=make(d.collection);drafts[i]=fresh;try{await assignPhoto(fresh)}catch(e){toast(e.message)}render()},'link'),btn('Remove',()=>{drafts.splice(i,1);render()},'link danger')),edit);
+    box('row tight',photo,uploadButton,upload,btn('Regenerate',async()=>{const fresh=make(d.collection);drafts[i]=fresh;try{await assignPhoto(fresh)}catch(e){toast(e.message)}render()},'link'),btn('Remove',()=>{drafts.splice(i,1);render()},'link danger')),edit);
 }
 
 PAGES.samples=function(){
