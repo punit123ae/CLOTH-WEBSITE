@@ -21,13 +21,13 @@ function transition(old){
   const canvas=el('canvas',undefined,'pair-lightning');canvas.setAttribute('aria-hidden','true');image.append(canvas);wipeCanvas=canvas;
   const ctx=canvas.getContext('2d'),r=image.getBoundingClientRect();
   if(!ctx||!r.width||!r.height){old.remove();canvas.remove();return}
-  const w=r.width,h=r.height,dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
+  const w=r.width,h=r.height,ir=incoming.getBoundingClientRect(),dx=ir.left-r.left,dy=ir.top-r.top,dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
   incoming.style.clipPath='inset(0 100% 0 0)';
   const start=performance.now();
   function frame(t){
     const p=Math.min(1,(t-start)/1050),x=(p*p*(3-2*p)*1.12-.06)*w;
     const pts=Array.from({length:27},(_,k)=>[x+Math.sin(k*2.4+t*.025)*7,k/26*h]);
-    incoming.style.clipPath='polygon(0 0,'+pts.map(([a,b])=>a+'px '+b+'px').join(',')+',0 100%)';
+    incoming.style.clipPath='polygon(0 0,'+pts.map(([a,b])=>(a-dx)+'px '+(b-dy)+'px').join(',')+',0 100%)';
     ctx.clearRect(0,0,w,h);
     for(const [color,width] of [['#aaa0ff55',12],['#b4a8ff',3],['#fff',1]]){
       ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor='#afa3ff';ctx.shadowBlur=10;ctx.stroke();
@@ -37,7 +37,7 @@ function transition(old){
   }
   wipeFrame=requestAnimationFrame(frame);
 }
-let conveyorFrame=0,conveyorLast=0,conveyorHold=0;
+let conveyorFrame=0,conveyorLast=0,conveyorHold=0,conveyorCarry=0;
 function conveyor(){
   if(conveyorFrame||reduced)return;
   function tick(t){
@@ -45,7 +45,7 @@ function conveyor(){
     if(document.hidden||dragging||choices.matches(':hover,:focus-within')||t<conveyorHold||choices.getBoundingClientRect().bottom<0||choices.getBoundingClientRect().top>innerHeight)return;
     if(choices.scrollWidth<=choices.clientWidth+1)return;
     if(choices.scrollLeft>=choices.scrollWidth-choices.clientWidth-1)choices.scrollLeft=0;
-    else choices.scrollLeft+=dt*.034;
+    else{conveyorCarry+=dt*.034;const step=Math.floor(conveyorCarry);if(step){choices.scrollLeft+=step;conveyorCarry-=step}}
   }
   conveyorFrame=requestAnimationFrame(tick);
 }
