@@ -66,3 +66,27 @@
 #rail .rp-tag small{color:#766b60}
 #rail .rail-stage .empty{color:#302a25}
 @media(max-width:760px){#rail .rail-stage{height:390px}#rail .classic-rail-curve{height:57.142857px;top:45px}#rail #railTrack .rp{height:calc(var(--w)*1.85 + 34px)}}
+
+/* Original V1 Maison Verrel section geometry. Keep the existing accessible product preview dialog. */
+#rail.classic-rail{position:relative;min-height:720px;height:calc(100svh - 74px);padding:0;overflow:hidden;scroll-margin-top:74px;background:#faf7f2;color:#24221f}
+#rail.classic-rail>.section-head{position:static;margin:0;padding:0}
+#rail.classic-rail>.section-head>div:first-child{display:none}
+#rail .classic-rail-label{position:absolute;left:3vw;top:26px;z-index:6;font:11px monospace;letter-spacing:.15em;text-transform:uppercase}
+#rail .classic-rail-title{font:500 clamp(35px,5vw,75px)/1 Arial,sans-serif;letter-spacing:-.05em;text-align:center;margin:90px 0 0}
+#rail.classic-rail .rail-tools{position:absolute;right:3vw;top:18px;z-index:6;font-size:11px}
+#rail.classic-rail .rail-tools button{font-size:11px;padding:6px 8px}
+#rail.classic-rail .rail-stage{position:absolute;left:0;top:25%;bottom:13%;height:auto;width:100%;background:transparent;overflow:visible;perspective:none;touch-action:pan-y}
+#rail.classic-rail .rail-background,#rail.classic-rail .rail-floor,#rail.classic-rail .rail-line,#rail.classic-rail .rail-stage:after{display:none}
+#rail.classic-rail .classic-rail-curve{top:0;height:100px;z-index:2;filter:none}
+#rail.classic-rail #railTrack{position:absolute;inset:0;pointer-events:none;overflow:visible}
+#rail.classic-rail #railTrack .rp{top:0;height:calc(var(--w)*2.15);transform-origin:50% 0;pointer-events:auto;background:transparent!important;transition:filter .2s;cursor:grab}
+#rail.classic-rail .rp-hanger{top:0;left:0;width:100%}
+#rail.classic-rail .rp-cloth{transform-origin:50% 0}
+#rail.classic-rail .rp-garment{top:calc(var(--w)*.26);height:calc(var(--w)*1.55);object-fit:contain;object-position:center top;filter:none}
+#rail.classic-rail .rp:hover .rp-garment,#rail.classic-rail .rp:focus-visible .rp-garment{scale:1.14;filter:drop-shadow(0 10px 10px #0003)}
+#rail.classic-rail .rp-tag{position:absolute;top:26px;bottom:auto;left:50%;right:auto;display:block;max-width:90%;padding:4px;background:#f6f1e7;box-shadow:0 1px 4px #0002;text-shadow:none}
+#rail.classic-rail .rp-tag strong{display:none}
+#rail.classic-rail .rp-tag small{font:10px Arial,sans-serif;color:#24221f;white-space:nowrap}
+#rail.classic-rail .rail-footer{position:absolute;bottom:30px;left:3vw;right:3vw;display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:0}
+#rail.classic-rail .rail-footer progress{accent-color:#85735e;width:130px}
+@media(max-width:750px){#rail.classic-rail{min-height:650px;height:calc(100svh - 65px)}#rail .classic-rail-title{margin:90px 15px 0}#rail.classic-rail .rail-tools{top:46px;left:3vw;right:3vw;justify-content:space-between}#rail.classic-rail .rail-footer{gap:10px;font-size:11px}#rail.classic-rail .rail-footer progress{width:75px}}
