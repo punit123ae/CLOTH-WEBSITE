@@ -48,3 +48,9 @@
 @media(prefers-reduced-motion:reduce){#seasonal #seasonChoices{overflow:auto;pointer-events:auto}}
 
 #seasonal .classic-reference-link{position:absolute;right:3vw;top:26px;z-index:7;font:11px monospace;text-decoration:underline;color:#51433d}@media(max-width:750px){#seasonal .classic-reference-link{top:12px;font-size:9px}#seasonal .classic-label{top:28px;font-size:9px}}
+
+/* Locally hosted editorial photography in the original full-screen layout. */
+#seasonal .classic-pair-photo.classic-editorial{object-fit:contain;object-position:center bottom;mix-blend-mode:multiply;mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+#seasonal .classic-pair-pause{position:absolute;right:3vw;top:19px;z-index:8;font:11px monospace;border:1px solid #a8958f;padding:7px 10px;background:#f0e6e2e8}
+#seasonal .classic-paircard[aria-pressed=true]{border-color:#ad8076}#seasonal #seasonDetail small{display:block;line-height:1.5}
+@media(max-width:750px){#seasonal .classic-pair-pause{top:9px;font-size:9px;padding:5px}#seasonal .classic-label{top:13px;font-size:9px}#seasonal #seasonDetail{padding:10px 12px}#seasonal #seasonDetail small{font-size:9px}#seasonal #seasonStage{height:65%;bottom:114px}#seasonal .classic-pair-heading{margin-top:95px}}

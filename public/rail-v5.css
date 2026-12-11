@@ -92,3 +92,6 @@
 @media(max-width:750px){#rail.classic-rail{min-height:650px;height:calc(100svh - 65px)}#rail .classic-rail-title{margin:90px 15px 0}#rail.classic-rail .rail-tools{top:46px;left:3vw;right:3vw;justify-content:space-between}#rail.classic-rail .rail-footer{gap:10px;font-size:11px}#rail.classic-rail .rail-footer progress{width:75px}}
 
 #rail .classic-reference-link{position:absolute;right:3vw;bottom:66px;z-index:6;font:11px monospace;color:#51433d;text-decoration:underline}#rail.classic-rail .classic-rail-curve{height:100px}
+
+#rail.classic-rail .rp-hanger{height:auto;z-index:2}#rail.classic-rail .rp-garment{mix-blend-mode:multiply}#rail.classic-rail .rp-tag{z-index:4;top:28px;transform:translateX(-20%)}#rail.classic-rail .rail-stage{top:28%;bottom:12%}#rail.classic-rail .rp-photo .rp-garment{top:calc(var(--w)*.29);height:calc(var(--w)*1.76)}#rail.classic-rail .rp-cloth{z-index:3}#rail.classic-rail .rp:hover{z-index:7}
+@media(max-width:750px){#rail.classic-rail .rail-stage{top:30%}#rail.classic-rail .rp-photo .rp-garment{height:calc(var(--w)*1.85)}}
