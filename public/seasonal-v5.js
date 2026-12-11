@@ -6,7 +6,7 @@ section.classList.add('classic-pairs');
 const heading=el('h2',undefined,'classic-pair-heading');heading.append('One couple.',document.createElement('br'),'Every season.');
 const label=el('div','01 / PAIRWELL — SEASONAL STUDIES','classic-label');
 const wear=el('aside',undefined,'classic-wear'),wearTitle=el('small','NOW WEARING'),wearArt=el('div'),wearName=el('p');wear.append(wearTitle,wearArt,wearName);
-section.prepend(label,heading);section.append(wear);
+section.prepend(label,heading);const v1Link=el('a','Original V1 reference ↗','classic-reference-link');v1Link.href='/classic-v1.html#pairs';section.append(v1Link);section.append(wear);
 let cards=[],drag=null,offset=0,last=performance.now(),kind='',key='',raf=0,canvas=null;
 function choose(i){season=i;resetPreview();seasonal()}
 kindSelect.onchange=()=>{kind=kindSelect.value;seasonal()};
