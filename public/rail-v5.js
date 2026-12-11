@@ -2,7 +2,7 @@
 // Section 04 only. Overrides rail() from app.js and owns its animation loop (app.js railItems stays empty).
 // Pause button, speed slider, railStatus() and resume-on-close remain in app.js.
 (()=>{
-const stage=$('#railStage'),track=$('#railTrack');
+const stage=$('#railStage'),track=$('#railTrack'),section=$('#rail');section.classList.add('classic-rail');const label=el('div','04 / MAISON VERREL — THE RAIL','classic-rail-label'),title=el('h2','Silhouettes that hang right.','classic-rail-title');section.prepend(label,title);const progress=el('progress');progress.max=1;progress.value=0;progress.setAttribute('aria-label','Rail cycle position');section.querySelector('.rail-footer').append(progress);
 // V1 Maison Verrel: a curved gold rail rather than a dark straight display.
 const ns='http://www.w3.org/2000/svg',curve=document.createElementNS(ns,'svg'),line=document.createElementNS(ns,'path');curve.setAttribute('viewBox','0 0 1000 100');curve.setAttribute('preserveAspectRatio','none');curve.setAttribute('aria-hidden','true');curve.classList.add('classic-rail-curve');line.setAttribute('d','M0 5 Q500 145 1000 5');line.setAttribute('fill','none');line.setAttribute('stroke','#ad9568');line.setAttribute('stroke-width','4');line.setAttribute('vector-effect','non-scaling-stroke');curve.append(line);stage.append(curve);
 const hanger='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 66"><defs><linearGradient id="w" x2="0" y2="1"><stop stop-color="#d6a56c"/><stop offset=".5" stop-color="#a4703f"/><stop offset="1" stop-color="#6b4322"/></linearGradient><linearGradient id="m" x2="1"><stop stop-color="#6f7274"/><stop offset=".45" stop-color="#f4f5f5"/><stop offset="1" stop-color="#7c8083"/></linearGradient></defs><path d="M80 38V28C80 22 92 21 92 12C92 2 69 1 69 13" fill="none" stroke="url(#m)" stroke-width="3.4" stroke-linecap="round"/><path d="M74 34H86C100 38 135 46 152 56Q158 63 149 64C128 55 104 49 80 49S32 55 11 64Q2 63 8 56C25 46 60 38 74 34Z" fill="url(#w)"/><path d="M16 56C40 45 62 39 80 39S120 45 144 56" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/><rect x="75" y="32" width="10" height="7" rx="2" fill="url(#m)"/></svg>');
@@ -14,27 +14,27 @@ function piece(p,i){
   hook.src=hanger;hook.alt='';shade.alt='';shade.className='rp-shade';img.className='rp-garment';
   for(const x of [hook,img,shade])x.draggable=false;
   cloth.append(img);const main=img.src,alternate=p.images?.find(u=>u&&u!==p.image);if(alternate){b.addEventListener('pointerenter',()=>{img.src=alternate;shade.src=alternate});b.addEventListener('pointerleave',()=>{img.src=main;shade.src=main})}tag.append(el('strong',p.name),el('small',money(p.price)));
-  b.append(shade,hook,cloth,tag);
+  b.append(shade,hook,cloth,tag);b.addEventListener('pointerenter',()=>section.querySelector('.rail-footer>span').textContent=p.name);b.addEventListener('pointerleave',()=>section.querySelector('.rail-footer>span').textContent='Drag to browse · hover to reveal · click to inspect');
   return {node:b,cloth,angle:0,spin:0,phase:i*1.7,shown:true};
 }
 
 window.rail=function(){
   const list=group('rail');width=stage.clientWidth;
   if(!list.length){key='';pieces=[];track.replaceChildren(el('p','The next collection is coming soon.','empty'));$('#railState').textContent='COMING SOON';return}
-  gap=matchMedia('(max-width:760px)').matches?138:180;
+  gap=matchMedia('(max-width:750px)').matches?90:120;
   // Enough copies that a piece only wraps while fully off stage; whole sets keep the order unbroken.
   const count=Math.ceil((Math.ceil(width/gap)+3)/list.length)*list.length;
   const next=JSON.stringify([count,gap,settings.currency,list.map(p=>[p.id,p.name,p.price,p.image,p.color,p.kind,p.images])]);
   if(next!==key){
     key=next;pieces=Array.from({length:count},(_,i)=>piece(list[i%list.length],i));
-    stage.style.setProperty('--w',(gap-(gap>160?20:14))+'px');track.replaceChildren(...pieces.map(x=>x.node));
+    stage.style.setProperty('--w',(gap===90?108.8:146.2)+'px');track.replaceChildren(...pieces.map(x=>x.node));
   }
   railStatus();draw(0,0);start();
 };
 
 function draw(dt,time){
   const cycle=pieces.length*gap;if(!cycle)return;
-  offset=((offset%cycle)+cycle)%cycle;
+  offset=((offset%cycle)+cycle)%cycle;progress.value=offset/cycle;
   const kick=dt?Math.max(-900,Math.min(900,(velocity-lastVelocity)/dt)):0;lastVelocity=velocity;
   pieces.forEach((it,i)=>{
     const x=(i*gap+offset)%cycle-gap,shown=x>-gap&&x<width+gap*.5;
@@ -44,9 +44,8 @@ function draw(dt,time){
       it.spin+=(-14*it.angle-1.7*it.spin+kick*.09+Math.sin(time/900+it.phase)*9)*dt;
       it.angle=Math.max(-14,Math.min(14,it.angle+it.spin*dt));
     }
-    const center=x+it.node.offsetWidth/2,side=Math.max(-1,Math.min(1,(center-width/2)/(width/2||1))),amplitude=width<760?40:70;
-    const y=5+amplitude*(1-side*side);
-    it.node.style.transform=`translate3d(${x}px,${y}px,0) rotate(${reduced?0:it.angle*.4}deg)`;
+    const center=x+gap/2,side=(center-width/2)/(width/2||1),y=70*(1-side*side);
+    it.node.style.transform=`translate3d(${center-(gap===90?54.4:73.1)}px,${y}px,0) rotate(${reduced?0:Math.max(-8,Math.min(8,it.angle*.4))}deg)`;
     it.cloth.style.transform='none';
   });
 }
@@ -83,7 +82,7 @@ const release=e=>{
   if(drag.moved)velocity=reduced||e.timeStamp-drag.t>90?0:Math.max(-1600,Math.min(1600,drag.v));
   drag=null;stage.classList.remove('dragging');setTimeout(()=>suppress=false);
 };
-stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);
+stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release);stage.addEventListener('wheel',e=>{if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.shiftKey){e.preventDefault();offset-=e.deltaX||e.deltaY;draw(0,performance.now())}},{passive:false});
 
 function preview(p){
   modalRail=true;velocity=0;railStatus();
