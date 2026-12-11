@@ -38,3 +38,5 @@
 #seasonal .paircard .sprite,.ff-pair-ghost .sprite{width:75px}
 }
 @media(prefers-reduced-motion:reduce){#seasonal *,#seasonal *::before,#seasonal *::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
+
+#seasonal[hidden],#pairsLink[hidden]{display:none!important}

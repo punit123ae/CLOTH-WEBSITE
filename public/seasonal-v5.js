@@ -5,12 +5,11 @@
 const section=$('#seasonal'),conveyor=$('#conveyor'),couple=$('#couple'),cur=$('#pairImg'),incoming=$('#incoming'),canvas=$('#bolt'),ctx=canvas.getContext('2d');
 const seasons=['Spring','Summer','Resort','Autumn','Winter','Weekend','Evening','Holiday'],pairnames=['Orchard','Shoreline','Riviera','Harvest','Hearth','Saturday','Midnight','Fireside'],descs=['Sage field jackets over ecru linen.','Crisp white cotton and pale khaki.','Silk, satin and sky-blue linen.','Cable knits in clay and oat.','Camel and charcoal wool coats with soft grey scarves.','Cream and navy knits over washed denim.','A black slip dress and sharp black blazer.','Burgundy velvet, ivory and black.'];
 const sceneKeys=['spring','summer','summer','autumn','winter','autumn','evening','winter'];
-const defaults={spring:'/classic-photos/pairwell-0.webp',summer:'/classic-photos/pairwell-1.webp',autumn:'/classic-photos/pairwell-2.webp',winter:'/classic-photos/pairwell-3.webp'};
-const base={...defaults,evening:defaults.winter};
+const base={};
 let originalSprite='',pair=3,selected='look-3',worn='look-3',swapping=false,drag=null,offset=0,cards=[],list=[],key='',lastInteraction=performance.now(),last=performance.now(),active=false,frameId=0,scene=3,configReady=false,request=0,blobUrl='',photoRequest=0;
 const cache=new Map();
-const original=()=>seasons.map((season,i)=>({id:'look-'+i,name:'The '+pairnames[i]+' Set',description:descs[i],season,index:i,editorial:true,image:base[sceneKeys[i]]}));
-const catalog=()=>[...original(),...products.filter(p=>p.active!==0&&typeof p.image==='string'&&p.image.length>0).map(p=>({...p,editorial:false}))];
+const original=()=>seasons.map((season,i)=>({id:'look-'+i,name:'The '+pairnames[i]+' Set',description:descs[i],season,index:i,editorial:true,image:base[sceneKeys[i]]})).filter(p=>p.image);
+const catalog=()=>[...original(),...products.filter(p=>p.active!==0&&['hood','coat','shirt','dress'].includes(p.kind)&&typeof p.image==='string'&&p.image.length>0).map(p=>({...p,editorial:false}))];
 const readImage=src=>{if(cache.has(src))return cache.get(src);const promise=new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(Error('Photograph unavailable'));im.src=src});cache.set(src,promise);promise.catch(()=>cache.delete(src));if(cache.size>32)cache.delete(cache.keys().next().value);return promise};
 function sprite(p){
  const d=el('div',undefined,'sprite');
@@ -19,7 +18,7 @@ function sprite(p){
 }
 function item(id){return list.find(p=>p.id===id)}
 function pairUI(){
- const p=item(selected)||list[3],w=item(worn)||list[scene]||p;if(!p||!w)return;
+ const p=item(selected)||list[0],w=item(worn)||list.find(x=>x.editorial)||p;if(!p||!w)return;
  pair=list.indexOf(p);
  $('#pairIndex').textContent=String(pair+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')+(p.editorial?' '+p.season:'');
  $('#pairName').textContent=p.name;$('#pairDesc').textContent=p.description||'';$('#pairPrice').textContent=p.editorial?'':money(p.price);
@@ -45,7 +44,7 @@ async function swapPhoto(src,p,objectURL=false){
 // Existing free saved previews remain usable without adding controls to the V1 design.
 // When a product has no real model photo/preview, it is still browseable and shoppable.
 async function savedPreview(p,side){
- const sc=sceneKeys[scene];if(!['spring','summer','autumn','winter'].includes(sc)||!p.image)return null;
+ const sc=sceneKeys[scene];if(!base[sc]||!p.image)return null;
  const sides=side===undefined?[0,1]:[side];
  const items=await Promise.all(sides.map(async s=>{try{const r=await api('tryon?'+new URLSearchParams({product_id:p.id,scene:sc,side:String(s)}));return r.status==='ready'&&r.base_image===base[sc]?{side:s,img:await readImage(r.image)}:null}catch{return null}}));
  if(!items.some(Boolean))return null;
@@ -54,7 +53,7 @@ async function savedPreview(p,side){
  const blob=await new Promise(resolve=>c.toBlob(resolve,'image/webp',.95));return blob?URL.createObjectURL(blob):null;
 }
 async function swap(id,side){
- if(swapping||!configReady)return;const p=item(id);if(!p)return;lastInteraction=performance.now();const token=++request;selected=id;pairUI();
+ if(swapping||!configReady||section.hidden)return;const p=item(id);if(!p)return;lastInteraction=performance.now();const token=++request;selected=id;pairUI();
  if(p.editorial){scene=p.index;await swapPhoto(p.image,p);return}
  swapping=true;let url='',generated=false;
  try{if(p.pair_image){url=p.pair_image}else{url=await savedPreview(p,side);generated=!!url}
@@ -71,34 +70,31 @@ function makeCard(p){
  return b;
 }
 function refresh(){
+ if(!configReady||!Object.values(base).some(Boolean))return;
  const next=catalog(),ck=JSON.stringify(next.map(p=>[p.id,p.name,p.image,p.pair_image,p.price,p.description,originalSprite]));
- list=next;if(!item(selected))selected='look-'+scene;if(!item(worn)){worn='look-'+scene;disposeBlob();cur.src=base[sceneKeys[scene]]}
+ list=next;const editorial=item('look-'+scene)||list.find(p=>p.editorial);if(!editorial)return;scene=editorial.index;if(!item(selected))selected=editorial.id;if(!item(worn)){worn=editorial.id;disposeBlob();cur.src=editorial.image}
  if(ck!==key){key=ck;if(drag){drag.g.remove();drag=null}conveyor.replaceChildren();cards=[];const count=Math.max(16,list.length*2);for(let k=0;k<count;k++){const b=makeCard(list[k%list.length]);conveyor.append(b);cards.push(b)}offset%=cards.length*(section.clientWidth<750?104:146)}
- if(!cur.getAttribute('src')){cur.src=base[sceneKeys[scene]];cur.alt=list[scene].name}
+ if(!cur.getAttribute('src')){cur.src=base[sceneKeys[scene]];cur.alt=editorial.name}
  pairUI();positionCards();start();
 }
 window.seasonal=refresh;
-$('#pairNext').onclick=()=>swap(list[(pair+1)%list.length].id);
+$('#pairNext').onclick=()=>{if(list.length)swap(list[(pair+1)%list.length].id)};
 function positionCards(){let w=section.clientWidth,m=w<750,step=m?104:146;cards.forEach((b,k)=>{let x=((k*step+offset)%(cards.length*step))-step*2,y=m?section.clientHeight-260:120+x*.46;b.style.transform='translate('+x+'px,'+y+'px)';let shown=x>-step&&x<w;b.style.visibility=shown?'visible':'hidden';b.tabIndex=shown?0:-1})}
 function tick(t){frameId=0;if(!active)return;let dt=Math.min(50,t-last);last=t;let step=section.clientWidth<750?104:146;if(!drag&&!reduced&&!document.hidden&&!modal.open&&!conveyor.contains(document.activeElement))offset=(offset+dt*step/8000)%(cards.length*step);positionCards();
- if(configReady&&!reduced&&!drag&&!swapping&&!document.hidden&&!modal.open&&!section.matches(':hover')&&!section.contains(document.activeElement)&&item(selected)?.editorial&&t-lastInteraction>6500){lastInteraction=t;swap('look-'+((scene+1)%8))}
+ if(configReady&&!reduced&&!drag&&!swapping&&!document.hidden&&!modal.open&&!section.matches(':hover')&&!section.contains(document.activeElement)&&item(selected)?.editorial&&t-lastInteraction>6500){lastInteraction=t;{const editorial=list.filter(p=>p.editorial),index=editorial.findIndex(p=>p.index===scene);if(editorial.length)swap(editorial[(index+1)%editorial.length].id)}}
  frameId=requestAnimationFrame(tick)}
 function start(){if(active&&!frameId&&cards.length){last=performance.now();frameId=requestAnimationFrame(tick)}}
 new IntersectionObserver(([entry])=>{active=entry.isIntersecting;start()}).observe(section);window.addEventListener('resize',positionCards);
 refresh();
-// The original ZIP referenced remote photographs and a remote sprite, not bundled files.
-// Optional licensed V1 assets can be placed on the same origin using the manifest documented below.
-// Until those are available, keep the four already-bundled production photos; never load broken third-party URLs.
-Promise.all([
- api('tryon?config=1').catch(()=>({})),
- fetch('/pairwell-v1-assets.json').then(r=>r.ok?r.json():{}).catch(()=>({}))
-]).then(async([cfg,manifest])=>{
- const photos=cfg.photos||{};
- for(const sc of Object.keys(defaults))if(typeof photos[sc]==='string'&&photos[sc].startsWith('/uploads/')){try{await readImage(photos[sc]);base[sc]=photos[sc]}catch{}}
- const local=p=>typeof p==='string'&&/^\/pairwell-v1\/[a-z0-9_.-]+$/i.test(p);
- for(const sc of ['spring','summer','autumn','winter','evening']){const src=manifest.photos?.[sc];if(local(src)){try{await readImage(src);base[sc]=src}catch{}}}
- if(local(manifest.sprite)){try{await readImage(manifest.sprite);originalSprite=manifest.sprite}catch{}}
- if(base.evening===defaults.winter)base.evening=base.winter;
- configReady=true;cur.src=base[sceneKeys[scene]];refresh()
-}).catch(()=>{configReady=true;refresh()});
+// No remote artwork, paid API, or visitor-triggered inference.
+// Keep the section unavailable until a same-origin admin-uploaded photograph is present.
+api('tryon?config=1').then(async cfg=>{
+ for(const sc of [...new Set(sceneKeys)]){
+  const src=cfg.photos?.[sc];
+  if(typeof src==='string'&&/^\/uploads\/[a-f0-9]{48}$/.test(src)){try{await readImage(src);base[sc]=src}catch{}}
+ }
+ const initial=original().find(p=>p.index===3)||original()[0];
+ if(!initial)return;
+ configReady=true;scene=initial.index;selected=worn=initial.id;cur.src=initial.image;section.hidden=false;$('#pairsLink').hidden=false;refresh()
+}).catch(()=>{});
 })();

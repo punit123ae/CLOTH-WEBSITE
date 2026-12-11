@@ -11,8 +11,20 @@ test('stored try-on previews, permissions and photo invalidation',async()=>{
  const q='tryon?product_id=p1&scene=autumn&side=0',d={product_id:'p1',scene:'autumn',side:0,product_image:product,base_image:'/classic-photos/pairwell-2.webp',image:preview};
  assert.equal((await c('tryon?config=1')).out.provider,'stored');assert.equal((await c(q)).out.status,'unavailable');
  assert.equal((await c('admin/tryon',d)).status,401);assert.equal((await c('admin/tryon')).status,401);
- assert.equal((await admin('admin/tryon',d)).status,200);assert.equal((await c(q)).out.image,preview);
- assert.equal((await admin('admin/couple-photo',{scene:'autumn',image:base})).status,200);assert.equal((await c(q)).out.status,'unavailable');
+ assert.equal((await admin('admin/tryon',d)).status,409);
+ assert.equal((await admin('admin/couple-photo',{scene:'autumn',image:base})).status,400);
+ assert.equal((await admin('admin/couple-photo',{scene:'autumn',image:base,rights_confirmed:true})).status,200);assert.equal((await c(q)).out.status,'unavailable');
  assert.equal((await admin('admin/tryon',d)).status,409);assert.equal((await admin('admin/tryon',{...d,base_image:base})).status,200);
  assert.equal((await c(q)).out.status,'ready');e.db.prepare('UPDATE products SET image=? WHERE id=?').run(replacement,'p1');assert.equal((await c(q)).out.status,'unavailable');
+});
+
+test('try-on config never calls external services and obsolete auto routes are disabled',async()=>{
+ const originalFetch=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;throw Error('Unexpected external request')};
+ try{
+  const e=environment(),admin=client(e);await admin('session');await admin('setup',{token:e.SETUP_TOKEN,email:'admin@example.com',password:'test-password-123'});
+  const r=await admin('tryon?config=1');assert.deepEqual(r.out.photos,{});assert.equal(r.out.provider,'stored');
+  assert.equal((await admin('admin/tryon-run',{})).status,404);assert.equal((await admin('tryon-request',{product_id:'p1'})).status,404);
+  const asset=await worker.fetch(new Request('https://store.test/pairwell-v1/couple-autumn.webp'),e);assert.equal(asset.status,404);
+  await worker.scheduled({},e,{waitUntil:p=>p});assert.equal(calls,0);
+ }finally{globalThis.fetch=originalFetch}
 });

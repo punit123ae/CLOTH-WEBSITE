@@ -30,9 +30,9 @@ const tables=async e=>new Set((await all(e,"SELECT name FROM sqlite_master WHERE
 async function catalogRows(e,where=''){let rows=(await all(e,'SELECT * FROM products '+where+' ORDER BY rowid')).map(product),x=await extrasRows(e),map=new Map((x||[]).map(r=>[r.product_id,r]));rows=rows.map(p=>{let r=map.get(p.id);return {...p,images:r?JSON.parse(r.images):[],hotspots:r?JSON.parse(r.hotspots):[],position:r?.position??null}});rows.sort((a,b)=>(a.position??1e9)-(b.position??1e9));const t=await tables(e);if(t.has('product_meta')){const meta=new Map((await all(e,'SELECT * FROM product_meta')).map(r=>[r.product_id,r]));rows=rows.map(p=>{const m=meta.get(p.id);return {...p,group_id:m?.group_id||'',colour_name:m?.colour_name||'',credit:m?.credit||'',credit_url:m?.credit_url||''}})}return {products:rows,extras:x!==null,upgrade:REQUIRED.some(n=>!t.has(n))}}
 async function metaData(e,d){if(d.credit===undefined)return null;const credit=txt(d.credit,200,false),url=txt(d.credit_url??'',500,false);check(!url||/^https:\/\/[^\s"<>]+$/.test(url),'Invalid credit link');return (await tables(e)).has('product_meta')?[credit,url]:null}
 async function extraData(e,d){if(d.images===undefined&&d.hotspots===undefined)return null;let images=d.images??[],spots=d.hotspots??[];check(Array.isArray(images)&&images.length<=8,'Up to 8 gallery images');check(Array.isArray(spots)&&spots.length<=5,'Up to 5 hotspots');for(let i of images)check(i!==''&&await imagePath(e,i),'Invalid gallery image');let percent=n=>typeof n==='number'&&n>=0&&n<=100;spots=spots.map(h=>{check(h&&percent(h.x)&&percent(h.y),'Invalid hotspot position');return {x:h.x,y:h.y,title:txt(h.title??'',60,false),text:txt(h.text??'',300,false)}});if(await extrasRows(e)===null){check(!images.length&&!spots.length,'Apply database migration 0004 to use galleries and hotspots',409);return null}return [JSON.stringify(images),JSON.stringify(spots)]}
-const TRYON_SCENES=['spring','summer','autumn','winter'];
+const TRYON_SCENES=['spring','summer','autumn','winter','evening'];
 const tryonTables=async e=>{const t=await tables(e);return t.has('couple_photos')&&t.has('tryon_previews')};
-const baseImage=async(e,scene)=>(await first(e,'SELECT image FROM couple_photos WHERE scene=?',scene))?.image||'/classic-photos/pairwell-'+TRYON_SCENES.indexOf(scene)+'.webp';
+const baseImage=async(e,scene)=>(await first(e,'SELECT image FROM couple_photos WHERE scene=?',scene))?.image||'';
 async function readTryon(e,req){
  const q=new URL(req.url).searchParams,ready=await tryonTables(e);
  if(q.has('config'))return json({enabled:ready,provider:'stored',photos:ready?Object.fromEntries((await all(e,'SELECT * FROM couple_photos')).map(r=>[r.scene,r.image])):{}});
@@ -42,7 +42,7 @@ async function readTryon(e,req){
  const p=await first(e,'SELECT image,kind FROM products WHERE id=? AND active=1',id);
  check(p,'Product not found',404);
  if(!p.image||!['hood','coat','shirt','dress'].includes(p.kind))return json({status:'unavailable'});
- const base=await baseImage(e,scene),r=await first(e,'SELECT image FROM tryon_previews WHERE product_id=? AND scene=? AND side=? AND product_image=? AND base_image=?',id,scene,Number(side),p.image,base);
+ const base=await baseImage(e,scene);if(!base)return json({status:'unavailable'});const r=await first(e,'SELECT image FROM tryon_previews WHERE product_id=? AND scene=? AND side=? AND product_image=? AND base_image=?',id,scene,Number(side),p.image,base);
  return json(r?{status:'ready',image:r.image,base_image:base}:{status:'unavailable'});
 }
 async function adminTryon(e,req,path,d){
@@ -51,6 +51,7 @@ async function adminTryon(e,req,path,d){
  check(TRYON_SCENES.includes(d.scene),'Invalid scene');
  if(path==='admin/couple-photo'){
   const image=await imagePath(e,d.image);
+  if(image)check(d.rights_confirmed===true,'Confirm permission to publish the photograph',400);
   if(image)await run(e,'INSERT INTO couple_photos VALUES(?,?) ON CONFLICT(scene) DO UPDATE SET image=excluded.image',d.scene,image);
   else await run(e,'DELETE FROM couple_photos WHERE scene=?',d.scene);
   return json({saved:true});
@@ -59,6 +60,7 @@ async function adminTryon(e,req,path,d){
  const p=await first(e,'SELECT id,image FROM products WHERE id=?',txt(d.product_id,64));
  check(p&&p.image,'Save a product photograph first',422);
  const base=await baseImage(e,d.scene);
+ check(base,'Upload a permitted couple photograph first',409);
  check(d.product_image===p.image&&d.base_image===base,'Product or model photograph changed; reload before saving',409);
  const image=await imagePath(e,d.image);
  if(image)await run(e,'INSERT INTO tryon_previews VALUES(?,?,?,?,?,?) ON CONFLICT(product_id,scene,side) DO UPDATE SET product_image=excluded.product_image,base_image=excluded.base_image,image=excluded.image',p.id,d.scene,d.side,p.image,base,image);
