@@ -3,7 +3,7 @@
 const proxied=u=>'/api/admin/photo?src='+encodeURIComponent(u);
 const THUMB=/^https:\/\/api\.openverse\.(org|engineering)\/v1\/images\/[a-f0-9-]{36}\/thumb\/(\?full_size=true)?$/;
 const PEXELS=/^https:\/\/images\.pexels\.com\/photos\/\d+\/[\w.-]+(\?[\w=&.-]*)?$/;
-const library=[
+export const library=[
  ['hood','Hoodie m7agar.jpg','c/c2/Hoodie_m7agar.jpg','YoussefTahoun','CC0','Charcoal','#37383a','Graphic hoodie'],
  ['shirt','White-tshirt.jpg','a/a7/White-tshirt.jpg','Paulinaela','CC0','White','#f0efec','White V-neck tee'],
  ['shirt','T-shirt2.jpg','0/0f/T-shirt2.jpg','Elkagye','Public domain','White','#e9e7e2','Classic white tee'],
@@ -14,6 +14,7 @@ const library=[
  ['dress','Dress MET DP334102.jpg','c/cd/Dress_MET_DP334102.jpg','The Metropolitan Museum of Art','CC0','Black','#29292b','Archive black dress']
 ].map(([kind,file,path,creator,license,colourName,color,label],i)=>({kind,id:'library-'+i,url:'https://upload.wikimedia.org/wikipedia/commons/'+path,link:'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replaceAll(' ','_')),credit:creator+' · '+license+' · Wikimedia Commons',colourName,color,label}));
 const known=new Set(library.map(p=>p.url));
+export const localAsset=u=>{const p=library.find(p=>p.url===u);return p?'/sample-photos/'+p.id+'.jpg':null};
 export const allowed=u=>typeof u==='string'&&(known.has(u)||THUMB.test(u)||PEXELS.test(u));
 function curated(q){const k=/hood|sweatshirt/i.test(q)?'hood':/coat|jacket/i.test(q)?'coat':/dress/i.test(q)?'dress':/shirt|tee/i.test(q)?'shirt':'';return library.filter(p=>!k||p.kind===k).map(({url,kind,...p})=>({...p,src:proxied(url)}))}
 export async function search(env,provider,q,page){
