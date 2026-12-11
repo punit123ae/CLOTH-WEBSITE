@@ -2,17 +2,6 @@
 // Motion layer is independent of shopping and authentication. No external scripts.
 (()=>{
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
- const canvas=document.querySelector('#depthCanvas'),hero=document.querySelector('#heroArt');
- if(!canvas||!hero)return;
- const ctx=canvas.getContext('2d');let w=0,h=0,dpr=1,px=0,py=0,tx=0,ty=0,visible=true,frame=0;
- function size(){const r=hero.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx?.setTransform(dpr,0,0,dpr,0,0)}
- new ResizeObserver(size).observe(hero);size();new IntersectionObserver(([e])=>{visible=e.isIntersecting;if(visible&&!frame)frame=requestAnimationFrame(draw)}).observe(hero);
- hero.addEventListener('pointermove',e=>{let r=hero.getBoundingClientRect();tx=(e.clientX-r.left)/r.width-.5;ty=(e.clientY-r.top)/r.height-.5});hero.addEventListener('pointerleave',()=>{tx=ty=0});
- // Perspective projection of three sculptural wire loops, not a flat bitmap.
- function draw(t){frame=0;if(!ctx||!visible)return;ctx.clearRect(0,0,w,h);px+=(tx-px)*.055;py+=(ty-py)*.055;hero.style.setProperty('--mx',px.toFixed(3));hero.style.setProperty('--my',py.toFixed(3));let clock=motion.matches?0:t*.00013,unit=Math.min(w,h)*.36;
- for(let j=0;j<3;j++){ctx.beginPath();let n=110;for(let i=0;i<=n;i++){let a=i/n*Math.PI*2,r=unit*(1+j*.13),x=Math.cos(a)*r,y=Math.sin(a)*r*.72,z=Math.sin(a*2+j*.8)*unit*.23;let ry=clock+j*.9+px*.9,rx=.42+j*.28+py*.6;let xx=x*Math.cos(ry)+z*Math.sin(ry),zz=-x*Math.sin(ry)+z*Math.cos(ry),yy=y*Math.cos(rx)-zz*Math.sin(rx),depth=y*Math.sin(rx)+zz*Math.cos(rx);let scale=800/(800+depth);let X=w*.5+xx*scale,Y=h*.47+yy*scale;i?ctx.lineTo(X,Y):ctx.moveTo(X,Y)}ctx.strokeStyle=['rgba(255,250,240,.36)','rgba(255,250,240,.23)','rgba(90,67,47,.18)'][j];ctx.lineWidth=1;ctx.stroke()}
- if(!motion.matches)frame=requestAnimationFrame(draw)}
- frame=requestAnimationFrame(draw);motion.addEventListener('change',()=>{if(!frame)frame=requestAnimationFrame(draw)});
  const observer=new IntersectionObserver(entries=>{for(let e of entries)if(e.isIntersecting){e.target.classList.add('in-view');observer.unobserve(e.target)}},{threshold:.12});
  document.querySelectorAll('.section-head,.season-layout,.look-stage,.studio-grid,.rail-stage,.closing-note').forEach(n=>{if(!motion.matches){n.classList.add('motion-reveal');observer.observe(n)}});
  // Delegated pointer tilt also works on newly rendered search results.
