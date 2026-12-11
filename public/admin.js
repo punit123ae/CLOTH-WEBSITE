@@ -162,6 +162,7 @@ async function remove(p){if(!await ask({title:'Delete '+p.name+'?',text:'This is
 const duplicate=p=>productDrawer(null,{...p,name:('Copy of '+p.name).slice(0,100),active:0,stock:Object.fromEntries(Object.keys(p.stock).map(k=>[k,0]))});
 const rowActions=p=>{const hide=btn(p.active?'Hide':'Restore',()=>toggle(p,hide),'link');return box('row tight',btn('Edit',()=>productDrawer(p),'link'),btn('Duplicate',()=>duplicate(p),'link'),hide,btn('Delete',()=>remove(p),'link danger'))};
 function products(){
+  root.append(btn('Manage couple photographs',()=>openCouplePhotos(),'btn'));
   for(const id of selected)if(!state.products.some(p=>p.id===id))selected.delete(id);
   const body=el('div'),bar=box('bulk');
   const select90=(id,on)=>{if(!on)selected.delete(id);else if(selected.size<90)selected.add(id);else toast('Up to 90 products at once.');draw()};
@@ -224,6 +225,7 @@ function productDrawer(p,copy){
   const part=(title,...kids)=>{const s=el('fieldset');s.append(el('legend',title),...kids.filter(Boolean));return s};
   const save=el('button','Save product','btn solid');save.type='submit';
   const footer=box('row sticky',save);
+  if(p)footer.append(btn('Try-on previews',async()=>{if(dirty&&!await ask({title:'Discard unsaved product edits?',text:'Save the product photo before managing its previews.',ok:'Discard',danger:true}))return;openTryonPreviews(p)},'btn'));
   if(p){const hide=btn(p.active?'Hide':'Restore',async()=>{if(await toggle(p,hide))ed.close()},'btn');footer.append(btn('Duplicate',()=>duplicate(p),'btn'),hide,btn('Delete',async()=>{if(await remove(p))ed.close()},'btn red'))}
   f.append(
     part('Details',ln,box('two',lc,lp),box('two',lk,lco),ld,la),

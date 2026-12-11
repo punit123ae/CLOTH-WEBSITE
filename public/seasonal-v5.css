@@ -54,3 +54,5 @@
 #seasonal .classic-pair-pause{position:absolute;right:3vw;top:19px;z-index:8;font:11px monospace;border:1px solid #a8958f;padding:7px 10px;background:#f0e6e2e8}
 #seasonal .classic-paircard[aria-pressed=true]{border-color:#ad8076}#seasonal #seasonDetail small{display:block;line-height:1.5}
 @media(max-width:750px){#seasonal .classic-pair-pause{top:9px;font-size:9px;padding:5px}#seasonal .classic-label{top:13px;font-size:9px}#seasonal #seasonDetail{padding:10px 12px}#seasonal #seasonDetail small{font-size:9px}#seasonal #seasonStage{height:65%;bottom:114px}#seasonal .classic-pair-heading{margin-top:95px}}
+
+#seasonal .classic-fit-target{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}#seasonal .classic-fit-target button{padding:6px 9px;font-size:11px}#seasonal .classic-fit-target button[aria-pressed=true]{background:#24221f;color:#fff}#seasonal .classic-fit-status{font-size:12px;line-height:1.3;min-height:1em;margin:4px 0}#seasonal .classic-fit-status:empty{display:none}@media(max-width:750px){#seasonal .classic-fit-target button{font-size:10px;padding:4px 8px}#seasonal #seasonStage{bottom:155px}}
