@@ -83,7 +83,9 @@ const ORDER_HEAD=['Order','Customer','Placed','Value','Status','Payment'];
 /* ---------- pages ---------- */
 function dashboard(){
   const low=state.products.filter(p=>p.active&&!sample(p)&&isLow(p)),best=sold(buckets(range).start).slice(0,5);
-  root.append(kpis(),trend(),
+  const real=state.products.filter(p=>p.active&&!sample(p)),missing=real.filter(p=>!p.image).length,policies=['shipping','returns','privacy','terms'].filter(k=>!String(settings[k]||'').trim()).length;
+  const readiness=(label,value,action,target)=>box('readiness-tile',el('small',label),el('strong',value),btn(action,()=>go(target)));
+  root.append(box('admin-readiness',el('p','FORM / FOUR · STUDIO OPERATIONS','kicker'),el('h2','Your store at a glance.'),box('readiness-grid',readiness('Live merchandise',real.length,'Manage products','products'),readiness('Missing product photos',missing,'Review catalogue','products'),readiness('Missing policies',policies,'Review policies','support'),readiness('Ordering',settings.checkout==='cod'?'Open':'Closed','Review payments','payments')),el('small','Readiness indicators are based on current catalogue and settings, not a security certification.')),kpis(),trend(),
     box('split',card('Bestsellers',table(['Product','Units','Value'],best.map(r=>[r.name,r.units,money(r.value)]),'No sales in this period.')),
       card('Low stock',table(['Product','Sizes at 3 or fewer',''],low.slice(0,8).map(p=>[p.name,Object.entries(p.stock).filter(([,n])=>n<=LOW).map(([k,n])=>k+': '+n).join(', '),btn('Restock',()=>productDrawer(p),'link')]),'No live product is running low.'),low.length>8?btn('See all '+low.length,()=>{stockFilter='low';go('inventory')},'link'):null)),
     card('Recent orders',table(ORDER_HEAD,orderRows(state.orders.slice(0,6)),'No orders yet.'),btn('All orders',()=>go('orders'),'link')),

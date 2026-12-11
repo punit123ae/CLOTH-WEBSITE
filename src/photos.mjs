@@ -17,20 +17,24 @@ const known=new Set(library.map(p=>p.url));
 export const localAsset=u=>{const p=library.find(p=>p.url===u);return p?'/sample-photos/'+p.id+'.jpg':null};
 export const allowed=u=>typeof u==='string'&&(known.has(u)||THUMB.test(u)||PEXELS.test(u));
 function curated(q){const k=/hood|sweatshirt/i.test(q)?'hood':/coat|jacket/i.test(q)?'coat':/dress/i.test(q)?'dress':/shirt|tee/i.test(q)?'shirt':'';return library.filter(p=>!k||p.kind===k).map(({url,kind,...p})=>({...p,src:proxied(url)}))}
+async function boundedJSON(r){
+  if(!r.body||Number(r.headers.get('Content-Length')||0)>1_000_000)throw new Error('Photo response too large');
+  const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,text='';try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>1_000_000){await reader.cancel();throw new Error('Photo response too large')}text+=decoder.decode(value,{stream:true})}return JSON.parse(text+decoder.decode())}finally{reader.releaseLock()}
+}
 export async function search(env,provider,q,page){
   const fallback=curated(q);
   // The first page is independent of Openverse availability and needs no external search request.
   if(provider==='openverse'&&page===1)return fallback;
   try{
     if(provider==='pexels'){
-      const r=await fetch('https://api.pexels.com/v1/search?orientation=portrait&per_page=30&page='+page+'&query='+encodeURIComponent(q),{headers:{Authorization:env.PEXELS_API_KEY}});
+      const r=await fetch('https://api.pexels.com/v1/search?orientation=portrait&per_page=30&page='+page+'&query='+encodeURIComponent(q),{headers:{Authorization:env.PEXELS_API_KEY},redirect:'error',signal:AbortSignal.timeout(7000)});
       if(!r.ok)return fallback;
-      const results=(await r.json()).photos.map(p=>({id:'px-'+p.id,src:proxied(p.src.large),credit:'Photo by '+p.photographer+' on Pexels',link:p.url})).filter(p=>/^https:\/\/www\.pexels\.com\//.test(p.link));
+      const results=(await boundedJSON(r)).photos.map(p=>({id:'px-'+p.id,src:proxied(p.src.large),credit:'Photo by '+p.photographer+' on Pexels',link:p.url})).filter(p=>/^https:\/\/www\.pexels\.com\//.test(p.link));
       return results.length?results:fallback;
     }
-    const r=await fetch('https://api.openverse.org/v1/images/?license=cc0,pdm&category=photograph&mature=false&page_size=20&page='+Math.max(1,page-1)+'&q='+encodeURIComponent(q+' clothing garment'),{headers:{'User-Agent':'FORM-FOUR-SampleStudio/1.0'},signal:AbortSignal.timeout(7000)});
+    const r=await fetch('https://api.openverse.org/v1/images/?license=cc0,pdm&category=photograph&mature=false&page_size=20&page='+Math.max(1,page-1)+'&q='+encodeURIComponent(q+' clothing garment'),{headers:{'User-Agent':'FORM-FOUR-SampleStudio/1.0'},signal:AbortSignal.timeout(7000),redirect:'error'});
     if(!r.ok)return fallback;
-    const results=(await r.json()).results.filter(p=>THUMB.test(p.thumbnail||'')&&['cc0','pdm'].includes(p.license)).map(p=>({id:'ov-'+p.id,src:proxied(p.thumbnail.replace(/\?full_size=true$/,'')),credit:((p.creator?p.creator+' · ':'')+'Public domain via Openverse').slice(0,200),link:/^https:\/\//.test(p.foreign_landing_url||'')?p.foreign_landing_url.slice(0,500):''}));
+    const results=(await boundedJSON(r)).results.filter(p=>THUMB.test(p.thumbnail||'')&&['cc0','pdm'].includes(p.license)).map(p=>({id:'ov-'+p.id,src:proxied(p.thumbnail.replace(/\?full_size=true$/,'')),credit:((p.creator?p.creator+' · ':'')+'Public domain via Openverse').slice(0,200),link:/^https:\/\//.test(p.foreign_landing_url||'')?p.foreign_landing_url.slice(0,500):''}));
     return results.length?results:fallback;
   }catch{return fallback}
 }
