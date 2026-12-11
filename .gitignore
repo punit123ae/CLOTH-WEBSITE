@@ -1,5 +1,35 @@
+# Local dependencies and Cloudflare state
 node_modules/
 .wrangler/
+
+# Secrets and local environment files
 .dev.vars*
 .env*
-! .env.example
+!.env.example
+!.dev.vars.example
+*.pem
+*.key
+
+# Local browser and test outputs
+.playwright-cli/
+playwright-report/
+test-results/
+coverage/
+*.log
+
+# Local database copies / exports (not SQL migrations)
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.db-wal
+*.db-shm
+backups/
+exports/
+
+# OS/editor artifacts
+.DS_Store
+Thumbs.db
