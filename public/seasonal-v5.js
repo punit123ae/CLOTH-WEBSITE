@@ -1,137 +1,52 @@
 'use strict';
-// Section 01 only. Overrides seasonal() from app.js; upload, reset and catalog logic stay there.
+// V1 Pairwell layout and conveyor. Current catalog, upload and checkout stay in app.js.
 (()=>{
-const stage=$('#seasonStage'),image=$('#seasonImage'),choices=$('#seasonChoices');
-let shownKey='',dragged=false,dragging=false,uploadKind='';
-const kindPick=$('#uploadKind'),kindSelect=kindPick.querySelector('select');
-kindSelect.onchange=()=>{uploadKind=kindSelect.value;seasonal()};
-const choose=i=>{season=i;resetPreview();seasonal()};
-const stepTo=d=>{const n=group('seasonal').length;if(n>1)choose((season+d+n)%n)};
-
-function figure(p,i){const f=pairFigure(p,i),c=f.querySelector('.pair-garment').classList;if(localImage)c.add('is-upload');else if(!p.image)c.add('is-illustrated');return f}
-
-let wipeFrame=0,wipeCanvas=null;
-function transition(old){
-  cancelAnimationFrame(wipeFrame);wipeCanvas?.remove();wipeCanvas=null;
-  const incoming=image.firstChild;
-  if(reduced||!incoming||!old)return;
-  // V1 Pairwell: keep both full looks in place and reveal the next with a moving lightning seam.
-  old.classList.add('look-out');old.setAttribute('aria-hidden','true');
-  image.prepend(old);incoming.style.zIndex='2';old.style.zIndex='1';
-  const canvas=el('canvas',undefined,'pair-lightning');canvas.setAttribute('aria-hidden','true');image.append(canvas);wipeCanvas=canvas;
-  const ctx=canvas.getContext('2d'),r=image.getBoundingClientRect();
-  if(!ctx||!r.width||!r.height){old.remove();canvas.remove();return}
-  const w=r.width,h=r.height,ir=incoming.getBoundingClientRect(),dx=ir.left-r.left,dy=ir.top-r.top,dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
-  incoming.style.clipPath='inset(0 100% 0 0)';
-  const start=performance.now();
-  function frame(t){
-    const p=Math.min(1,(t-start)/1050),x=(p*p*(3-2*p)*1.12-.06)*w;
-    const pts=Array.from({length:27},(_,k)=>[x+Math.sin(k*2.4+t*.025)*7,k/26*h]);
-    incoming.style.clipPath='polygon(0 0,'+pts.map(([a,b])=>(a-dx)+'px '+(b-dy)+'px').join(',')+',0 100%)';
-    ctx.clearRect(0,0,w,h);
-    for(const [color,width] of [['#aaa0ff55',12],['#b4a8ff',3],['#fff',1]]){
-      ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor='#afa3ff';ctx.shadowBlur=10;ctx.stroke();
-    }
-    if(p<1)wipeFrame=requestAnimationFrame(frame);
-    else{incoming.style.clipPath='';incoming.style.zIndex='';old.remove();canvas.remove();wipeCanvas=null}
-  }
-  wipeFrame=requestAnimationFrame(frame);
+const section=$('#seasonal'),stage=$('#seasonStage'),image=$('#seasonImage'),choices=$('#seasonChoices'),detailBox=$('#seasonDetail'),kindPick=$('#uploadKind'),kindSelect=kindPick.querySelector('select');
+section.classList.add('classic-pairs');
+const heading=el('h2',undefined,'classic-pair-heading');heading.append('One couple.',document.createElement('br'),'Every season.');
+const label=el('div','01 / PAIRWELL — SEASONAL STUDIES','classic-label');
+const wear=el('aside',undefined,'classic-wear'),wearTitle=el('small','NOW WEARING'),wearArt=el('div'),wearName=el('p');wear.append(wearTitle,wearArt,wearName);
+section.prepend(label,heading);section.append(wear);
+let cards=[],drag=null,offset=0,last=performance.now(),kind='',key='',raf=0,canvas=null;
+function choose(i){season=i;resetPreview();seasonal()}
+kindSelect.onchange=()=>{kind=kindSelect.value;seasonal()};
+function wipe(old,incoming){
+ cancelAnimationFrame(raf);canvas?.remove();canvas=null;
+ if(!old||reduced)return;
+ old.style.clipPath='';old.classList.add('classic-out');old.setAttribute('aria-hidden','true');image.prepend(old);
+ incoming.style.zIndex=2;old.style.zIndex=1;
+ const cv=el('canvas',undefined,'classic-bolt');cv.setAttribute('aria-hidden','true');image.append(cv);canvas=cv;
+ const r=image.getBoundingClientRect(),ir=incoming.getBoundingClientRect(),ctx=cv.getContext('2d');
+ if(!ctx||!r.width||!r.height){old.remove();cv.remove();return}
+ cv.width=Math.round(r.width);cv.height=Math.round(r.height);const dx=ir.left-r.left,dy=ir.top-r.top,start=performance.now();
+ incoming.style.clipPath='inset(0 100% 0 0)';
+ function frame(t){const p=Math.min(1,(t-start)/1050),x=(p*p*(3-2*p)*1.12-.06)*cv.width,pts=Array.from({length:27},(_,k)=>[x+(Math.random()-.5)*18,k/26*cv.height]);incoming.style.clipPath='polygon(0 0,'+pts.map(([a,b])=>(a-dx)+'px '+(b-dy)+'px').join(',')+',0 100%)';ctx.clearRect(0,0,cv.width,cv.height);for(const [color,w] of [['#8f8cff88',12],['#aaa7ff',4],['white',1]]){ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.strokeStyle=color;ctx.lineWidth=w;ctx.shadowColor='#8f8cff';ctx.shadowBlur=15;ctx.stroke()}if(p<1)raf=requestAnimationFrame(frame);else{incoming.style.clipPath='';incoming.style.zIndex='';old.remove();cv.remove();canvas=null}}
+ raf=requestAnimationFrame(frame)
 }
-let conveyorFrame=0,conveyorLast=0,conveyorHold=0,conveyorCarry=0;
-function conveyor(){
-  if(conveyorFrame||reduced)return;
-  function tick(t){
-    conveyorFrame=requestAnimationFrame(tick);const dt=Math.min(40,t-conveyorLast||0);conveyorLast=t;
-    if(document.hidden||dragging||choices.matches(':hover,:focus-within')||t<conveyorHold||choices.getBoundingClientRect().bottom<0||choices.getBoundingClientRect().top>innerHeight)return;
-    if(choices.scrollWidth<=choices.clientWidth+1)return;
-    if(choices.scrollLeft>=choices.scrollWidth-choices.clientWidth-1)choices.scrollLeft=0;
-    else{conveyorCarry+=dt*.034;const step=Math.floor(conveyorCarry);if(step){choices.scrollLeft+=step;conveyorCarry-=step}}
-  }
-  conveyorFrame=requestAnimationFrame(tick);
+function makeCard(p,i){const b=btn('',()=>{},'classic-paircard');b.append(garment(p),el('span',p.name));b.setAttribute('aria-label','Select '+p.name);b.setAttribute('aria-pressed',String(i===season));
+ b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(i)}};
+ b.onpointerdown=e=>{if(drag||!e.isPrimary||e.button)return;e.preventDefault();b.setPointerCapture(e.pointerId);const g=b.cloneNode(true);g.classList.add('classic-ghost');g.style.transform='none';document.body.append(g);drag={b,g,i,x:e.clientX,y:e.clientY,moved:false};b.style.opacity='.35';move(e)};
+ function move(e){if(drag?.b!==b)return;drag.moved ||= Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5;const r=stage.getBoundingClientRect(),inside=e.clientX>r.left&&e.clientX<r.right&&e.clientY>r.top&&e.clientY<r.bottom;Object.assign(drag.g.style,{left:(e.clientX-65)+'px',top:(e.clientY-65)+'px',background:inside?'transparent':'#faf5f3'});drag.g.querySelector('span').style.opacity=inside?'0':'1';drag.inside=inside}
+ b.onpointermove=move;b.onpointerup=()=>{if(drag?.b!==b)return;const d=drag;drag=null;b.style.opacity='';d.g.remove();if(!d.moved||d.inside)choose(i)};b.onpointercancel=()=>{if(drag?.b===b){drag.g.remove();drag=null;b.style.opacity=''}};
+ return b
 }
-choices.addEventListener('pointerdown',()=>{conveyorHold=performance.now()+5500});
-choices.addEventListener('wheel',()=>{conveyorHold=performance.now()+5500},{passive:true});
-conveyor();
-
 window.seasonal=function(){
-  const list=group('seasonal'),p=list[season%Math.max(1,list.length)],d=$('#seasonDetail');
-  if(!localImage)uploadKind='';
-  const kind=uploadKind||p?.kind||'hood';kindPick.hidden=!localImage;kindSelect.value=kind;
-  const photo=p?.pair_image&&!localImage,key=[p?.id,p?.image,p?.pair_image,p?.color,p?.kind,localImage,localImage&&kind].join('|');
-  const changed=key!==shownKey,hadFocus=choices.contains(document.activeElement);
-  const old=changed&&shownKey?image.querySelector(':scope>:not(.look-out):not(canvas)'):null;
-  if(old){old.style.clipPath='';old.style.zIndex='';}
-  cancelAnimationFrame(wipeFrame);wipeCanvas=null;
-  shownKey=key;d.replaceChildren();choices.replaceChildren();image.replaceChildren();
-  if(p){
-    d.append(el('p','CURRENT STUDY / '+String(season+1).padStart(2,'0')+' OF '+String(list.length).padStart(2,'0'),'kicker'),el('h3',p.name),el('p',p.description),btn('Shop piece · '+money(p.price),()=>detail(p),'primary'));
-    list.forEach((x,i)=>{
-      const b=btn('',()=>{if(!dragged)choose(i)},'choice'+(i===season?' selected':''));
-      b.append(garment(x),el('span',x.name));b.title=x.name;
-      b.setAttribute('aria-label','Style both models with '+x.name);b.setAttribute('aria-pressed',String(i===season));
-      b.addEventListener('pointerdown',e=>startDrag(e,b,x.id));
-      b.addEventListener('dragstart',e=>e.preventDefault());
-      b.addEventListener('contextmenu',e=>e.preventDefault());
-      choices.append(b);
-    });
-    if(hadFocus)choices.children[season]?.focus({preventScroll:true});
-  }else d.append(el('p','No seasonal pieces. Add products in admin or test a local image.'));
-  if(photo){
-    const img=el('img',undefined,'pair-photo');img.src=p.pair_image;img.alt=p.name+' — paired styling photograph';image.append(img);
-    $('#pairMode').textContent='PAIRED STYLING / PRODUCT PHOTOGRAPH';
-  }else if(p||localImage){
-    const models=el('div',undefined,'pair-models'),base=p||{name:'Test garment',color:'#888888'},item=localImage?{...base,kind}:base;
-    models.append(figure(item,0),figure(item,1));image.append(models);
-    $('#pairMode').textContent='ILLUSTRATED STYLING / NOT A FIT SIMULATION';
-  }else $('#pairMode').textContent='ADD A PIECE TO BEGIN';
-  stage.classList.toggle('has-photo',!!photo);
-  $$('.season-arrow').forEach(a=>a.hidden=list.length<2);
-  if(changed)transition(old);
+ const list=group('seasonal'),p=list[season%Math.max(1,list.length)];if(!localImage)kind='';
+ kindPick.hidden=!localImage;kindSelect.value=kind||p?.kind||'hood';
+ const next=[p?.id,p?.image,p?.pair_image,p?.color,localImage,kind].join('|'),changed=next!==key,old=changed?image.querySelector(':scope>:not(.classic-out):not(canvas)'):null;
+ key=next;cancelAnimationFrame(raf);canvas=null;image.replaceChildren();detailBox.replaceChildren();wearArt.replaceChildren();
+ if(p){detailBox.append(el('small',String(season+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0')),el('h3',p.name),el('p',p.description),el('p',money(p.price)),btn('Shop piece',()=>detail(p),'primary'),btn('Next →',()=>choose((season+1)%list.length),'outline'));wearArt.append(garment(p));wearName.textContent=p.name}
+ else{detailBox.append(el('p','Add seasonal pieces in admin.'));wearName.textContent='No piece selected'}
+ wear.hidden=!p;
+ // The V1 art was made of complete paired photographs. Only show a real paired image when supplied for that product.
+ let incoming;
+ if(p?.pair_image&&!localImage){incoming=el('img',undefined,'classic-pair-photo');incoming.src=p.pair_image;incoming.alt=p.name+' — paired styling photograph';$('#pairMode').textContent='PAIRED STYLING / PRODUCT PHOTOGRAPH'}
+ else if(p||localImage){incoming=el('div',undefined,'pair-models');const item={...(p||{name:'Preview',color:'#888888'}),kind:kind||p?.kind||'hood'};for(let i=0;i<2;i++)incoming.append(pairFigure(item,i));$('#pairMode').textContent='ILLUSTRATED STYLING / NOT A FIT SIMULATION'}
+ else $('#pairMode').textContent='ADD A PIECE TO BEGIN';
+ if(incoming){image.append(incoming);if(changed)wipe(old,incoming)}
+ choices.replaceChildren();cards=[];if(list.length){const count=Math.max(16,Math.ceil(16/list.length)*list.length);for(let i=0;i<count;i++){const b=makeCard(list[i%list.length],i%list.length);choices.append(b);cards.push(b)}}
 };
-
-// Mouse drags at once; touch and pen press and hold, so swipes still scroll.
-function startDrag(e,source,id){
-  if(dragging||!e.isPrimary||e.button)return;
-  dragged=false;dragging=true;
-  const x0=e.clientX,y0=e.clientY,mouse=e.pointerType==='mouse';let ghost,timer;
-  const over=ev=>{const r=stage.getBoundingClientRect();return ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom};
-  const place=(x,y)=>ghost.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%) rotate(${Math.max(-12,Math.min(12,(x-x0)/18))}deg)`;
-  const lift=()=>{ghost=el('div',undefined,'drag-ghost');ghost.append(source.querySelector('img').cloneNode());document.body.append(ghost);place(x0,y0);stage.classList.add('drag-live');source.classList.add('lifted')};
-  const block=ev=>{if(ghost&&ev.cancelable)ev.preventDefault()};
-  const move=ev=>{
-    if(ev.pointerId!==e.pointerId)return;
-    const far=Math.hypot(ev.clientX-x0,ev.clientY-y0)>=8;
-    if(!ghost){if(!far)return;if(!mouse)return stop();lift()}
-    if(far)dragged=true;
-    place(ev.clientX,ev.clientY);stage.classList.toggle('drop-ready',over(ev));
-  };
-  const end=ev=>{
-    if(ev.pointerId!==e.pointerId)return;
-    const drop=dragged&&ev.type==='pointerup'&&over(ev);
-    stop();
-    if(drop){const i=group('seasonal').findIndex(p=>p.id===id);if(i>=0)choose(i)}
-  };
-  function stop(){
-    clearTimeout(timer);dragging=false;
-    removeEventListener('pointermove',move);removeEventListener('pointerup',end);removeEventListener('pointercancel',end);source.removeEventListener('touchmove',block);
-    ghost?.remove();source.classList.remove('lifted');stage.classList.remove('drag-live','drop-ready');
-    setTimeout(()=>dragged=false);
-  }
-  addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);
-  if(!mouse){source.addEventListener('touchmove',block,{passive:false});timer=setTimeout(lift,250)}
-}
-
-// Ring parallax needs lengths; --rx/--ry from app.js are angles.
-if(!reduced){
-  const shift=(x,y)=>{stage.style.setProperty('--px',x+'px');stage.style.setProperty('--py',y+'px')};
-  stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();shift((.5-(e.clientX-r.left)/r.width)*20,(.5-(e.clientY-r.top)/r.height)*20)});
-  stage.addEventListener('pointerleave',()=>shift(0,0));
-}
-
-// Image files dropped on the stage go through the existing upload validation.
 stage.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)$('#testImage').onchange({target:{files:[f]}})});
-
-for(const [d,txt,name] of [[-1,'←','Previous piece'],[1,'→','Next piece']]){
-  const a=btn(txt,()=>stepTo(d),'season-arrow '+(d<0?'prev':'next'));a.setAttribute('aria-label',name);a.hidden=true;stage.append(a);
-}
+function tick(t){const dt=Math.min(50,t-last);last=t;const w=section.clientWidth,m=w<750,step=m?104:146;if(!drag&&!reduced&&!document.hidden)offset+=dt*step/8000;cards.forEach((b,k)=>{const x=((k*step+offset)%(cards.length*step))-step*2,y=m?section.clientHeight-260:120+x*.46;b.style.transform='translate('+x+'px,'+y+'px)';b.tabIndex=x>-step&&x<w?0:-1});requestAnimationFrame(tick)}
+requestAnimationFrame(tick)
 })();
