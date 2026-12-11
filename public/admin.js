@@ -41,7 +41,7 @@ function nav(){const n=$('#adminNav');n.replaceChildren();for(const [group,items
 function signedOut(title){document.body.classList.add('signed-out');root.replaceChildren();$('#adminTitle').textContent=title;$('#adminNav').replaceChildren();$('#logout').hidden=$('#reload').hidden=true;if(ed.open)ed.close()}
 function signIn(){signedOut('Admin sign in');const x=card('Store access',el('p','Sign in with the store owner account.','muted'),loginForm(false,async()=>{if(session.role!=='admin'){session=await api('logout',{});throw Error('This account is not an administrator.')}await enter()}));x.classList.add('login');root.append(x);api('setup-status').then(r=>{if(r.available)x.append(btn('Create first administrator',setupForm,'btn'))}).catch(e=>toast(e.message))}
 function setupForm(){signedOut('Create store owner');const f=el('form',undefined,'form'),[a,t]=field('Deployment setup token','password'),[b,e]=field('Owner email','email'),[c,p]=field('New password (12+ characters)','password'),submit=el('button','Create owner account','btn solid');submit.type='submit';for(const i of [t,e,p])i.required=true;p.minLength=12;f.append(a,b,c,submit);f.onsubmit=async ev=>{ev.preventDefault();submit.disabled=true;try{session=await api('setup',{token:t.value,email:e.value,password:p.value});await enter()}catch(err){toast(err.message)}finally{submit.disabled=false}};const x=card('One-time setup',el('p','Use the secret configured in Cloudflare. This screen is disabled after the first owner is created.','muted'),f,btn('Back to sign in',signIn,'link'));x.classList.add('login');root.append(x)}
-function render(){nav();$('#adminTitle').textContent=TITLES[page];root.replaceChildren();if(!state.extras)root.append(el('p','Database migration 0004 is not applied yet. Gallery images, hotspots, product ordering and the extra branding fields stay off until you run “npm run db:remote”.','notice'));PAGES[page]()}
+function render(){nav();$('#adminTitle').textContent=TITLES[page];root.replaceChildren();if(state.upgrade){const b=btn('Apply database update',()=>act(b,()=>api('admin/upgrade',{}),'Database updated'),'btn solid');root.append(box('notice row end',el('span','A database update is waiting. It only adds tables and settings; no data is changed.'),b))}if(!state.extras)root.append(el('p','Database migration 0004 is not applied yet. Gallery images, hotspots, product ordering and the extra branding fields stay off until you run “npm run db:remote”.','notice'));PAGES[page]()}
 
 /* ---------- analytics ---------- */
 function buckets(days){
@@ -279,16 +279,6 @@ function inventory(){
   root.append(card(null,box('toolbar',search('Search products',stockQuery,v=>{stockQuery=v;draw()}),pick('Show',[['all','All stock'],['low','Low (3 or fewer)'],['sold','Sold out']],stockFilter,v=>{stockFilter=v;draw()})),el('small','Saving one row reloads the list, so save each row before editing the next.','muted'),body));draw();
 }
 
-function samples(){
-  const list=state.products.filter(sample),shown=list.filter(p=>p.active).length;
-  const run=async(b,action,title,text)=>{if(await ask({title,text}))act(b,()=>bulk(action),r=>r.changed+' sample pieces updated')};
-  const show=btn('Show all samples',()=>run(show,'show-samples','Show all samples?','They appear in the store but cannot be ordered.'),'btn'),hide=btn('Hide all samples',()=>run(hide,'hide-samples','Hide all samples?','Shoppers will see only your own products.'),'btn solid');
-  const wipe=btn('Delete all samples',async()=>{if(!await ask({title:'Delete '+list.length+' sample pieces?',text:'This is permanent.',ok:'Delete',phrase:'DELETE',danger:true}))return;act(wipe,async()=>{for(let i=0;i<list.length;i+=90)await bulk('remove-selected',list.slice(i,i+90).map(p=>p.id),{confirmation:'DELETE'})},'Samples removed')},'btn red');
-  for(const b of [show,hide,wipe])b.disabled=!list.length;
-  root.append(card('Sample pieces',el('p',list.length?shown+' visible · '+(list.length-shown)+' hidden. These actions never touch your own products.':'This store has no sample pieces.','muted'),box('row',show,hide,wipe)),
-    card(null,table(['Piece','Collection','Status','Actions'],list.map(p=>[box('cell',garment(p),el('strong',p.name)),name(p.collection),badge(p.active?'live':'hidden'),rowActions(p)]),'No sample pieces.')));
-}
-
 function branding(){
   let logo=settings.logo;const preview=box('logo-preview'),paint=()=>{if(!logo)return preview.replaceChildren(el('strong',settings.brand));const i=el('img');i.src=logo;i.alt='Logo';preview.replaceChildren(i)};paint();
   const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';
@@ -304,11 +294,11 @@ function support(){
   root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. The store has no ticket inbox, so customers contact you directly.'),
     settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']]));
 }
-const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,samples,branding,support};
+const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,branding,support};
 
 $('#collapse').onclick=()=>remember('ff-admin-mini',document.body.classList.toggle('mini')?'1':'0');
 $('#menu').onclick=()=>document.body.classList.add('menu-open');
 $('#scrim').onclick=()=>document.body.classList.remove('menu-open');
 $('#reload').onclick=e=>act(e.currentTarget,async()=>{},'Up to date');
 $('#logout').onclick=async()=>{try{session=await api('logout',{});signIn()}catch(e){toast(e.message)}};
-(async()=>{try{skeleton();session=await api('session');if(session.role==='admin')await enter();else signIn()}catch(e){root.replaceChildren(el('p',e.message),btn('Retry',()=>location.reload(),'btn'));toast(e.message)}})();
+addEventListener('DOMContentLoaded',async()=>{try{skeleton();session=await api('session');if(session.role==='admin')await enter();else signIn()}catch(e){root.replaceChildren(el('p',e.message),btn('Retry',()=>location.reload(),'btn'));toast(e.message)}});
