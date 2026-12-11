@@ -10,15 +10,48 @@ const stepTo=d=>{const n=group('seasonal').length;if(n>1)choose((season+d+n)%n)}
 
 function figure(p,i){const f=pairFigure(p,i),c=f.querySelector('.pair-garment').classList;if(localImage)c.add('is-upload');else if(!p.image)c.add('is-illustrated');return f}
 
+let wipeFrame=0,wipeCanvas=null;
 function transition(old){
-  if(reduced||!image.firstChild)return;
-  const ease='cubic-bezier(.16,.84,.24,1)';
-  if(old){old.classList.add('look-out');old.setAttribute('aria-hidden','true');image.append(old);
-    old.animate([{opacity:1,transform:'none',filter:'blur(0)'},{opacity:0,transform:'translateX(-7%) scale(.94)',filter:'blur(8px)'}],{duration:480,easing:'ease-in',fill:'forwards'}).onfinish=()=>old.remove()}
-  image.firstChild.animate([{opacity:0,transform:'translateX(6%) scale(1.06)'},{opacity:1,transform:'none'}],{duration:800,easing:ease});
-  image.firstChild.querySelectorAll('.pair-garment').forEach((g,i)=>g.animate([{opacity:0,translate:'0 -34px',clipPath:'inset(0 0 100% 0)'},{opacity:1,translate:'0 0',clipPath:'inset(-10% -10% -10% -10%)'}],{duration:760,delay:180+i*140,easing:ease,fill:'backwards'}));
-  stage.classList.remove('pair-swap');void stage.offsetWidth;stage.classList.add('pair-swap');
+  cancelAnimationFrame(wipeFrame);wipeCanvas?.remove();wipeCanvas=null;
+  const incoming=image.firstChild;
+  if(reduced||!incoming||!old)return;
+  // V1 Pairwell: keep both full looks in place and reveal the next with a moving lightning seam.
+  old.classList.add('look-out');old.setAttribute('aria-hidden','true');
+  image.prepend(old);incoming.style.zIndex='2';old.style.zIndex='1';
+  const canvas=el('canvas',undefined,'pair-lightning');canvas.setAttribute('aria-hidden','true');image.append(canvas);wipeCanvas=canvas;
+  const ctx=canvas.getContext('2d'),r=image.getBoundingClientRect();
+  if(!ctx||!r.width||!r.height){old.remove();canvas.remove();return}
+  const w=r.width,h=r.height,dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.scale(dpr,dpr);
+  incoming.style.clipPath='inset(0 100% 0 0)';
+  const start=performance.now();
+  function frame(t){
+    const p=Math.min(1,(t-start)/1050),x=(p*p*(3-2*p)*1.12-.06)*w;
+    const pts=Array.from({length:27},(_,k)=>[x+Math.sin(k*2.4+t*.025)*7,k/26*h]);
+    incoming.style.clipPath='polygon(0 0,'+pts.map(([a,b])=>a+'px '+b+'px').join(',')+',0 100%)';
+    ctx.clearRect(0,0,w,h);
+    for(const [color,width] of [['#aaa0ff55',12],['#b4a8ff',3],['#fff',1]]){
+      ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.shadowColor='#afa3ff';ctx.shadowBlur=10;ctx.stroke();
+    }
+    if(p<1)wipeFrame=requestAnimationFrame(frame);
+    else{incoming.style.clipPath='';incoming.style.zIndex='';old.remove();canvas.remove();wipeCanvas=null}
+  }
+  wipeFrame=requestAnimationFrame(frame);
 }
+let conveyorFrame=0,conveyorLast=0,conveyorHold=0;
+function conveyor(){
+  if(conveyorFrame||reduced)return;
+  function tick(t){
+    conveyorFrame=requestAnimationFrame(tick);const dt=Math.min(40,t-conveyorLast||0);conveyorLast=t;
+    if(document.hidden||dragging||choices.matches(':hover,:focus-within')||t<conveyorHold||choices.getBoundingClientRect().bottom<0||choices.getBoundingClientRect().top>innerHeight)return;
+    if(choices.scrollWidth<=choices.clientWidth+1)return;
+    if(choices.scrollLeft>=choices.scrollWidth-choices.clientWidth-1)choices.scrollLeft=0;
+    else choices.scrollLeft+=dt*.034;
+  }
+  conveyorFrame=requestAnimationFrame(tick);
+}
+choices.addEventListener('pointerdown',()=>{conveyorHold=performance.now()+5500});
+choices.addEventListener('wheel',()=>{conveyorHold=performance.now()+5500},{passive:true});
+conveyor();
 
 window.seasonal=function(){
   const list=group('seasonal'),p=list[season%Math.max(1,list.length)],d=$('#seasonDetail');
@@ -26,7 +59,9 @@ window.seasonal=function(){
   const kind=uploadKind||p?.kind||'hood';kindPick.hidden=!localImage;kindSelect.value=kind;
   const photo=p?.pair_image&&!localImage,key=[p?.id,p?.image,p?.pair_image,p?.color,p?.kind,localImage,localImage&&kind].join('|');
   const changed=key!==shownKey,hadFocus=choices.contains(document.activeElement);
-  const old=changed&&shownKey?image.querySelector(':scope>:not(.look-out)'):null;
+  const old=changed&&shownKey?image.querySelector(':scope>:not(.look-out):not(canvas)'):null;
+  if(old){old.style.clipPath='';old.style.zIndex='';}
+  cancelAnimationFrame(wipeFrame);wipeCanvas=null;
   shownKey=key;d.replaceChildren();choices.replaceChildren();image.replaceChildren();
   if(p){
     d.append(el('p','CURRENT STUDY / '+String(season+1).padStart(2,'0')+' OF '+String(list.length).padStart(2,'0'),'kicker'),el('h3',p.name),el('p',p.description),btn('Shop piece · '+money(p.price),()=>detail(p),'primary'));
