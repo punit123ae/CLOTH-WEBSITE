@@ -9,8 +9,11 @@ const KINDS={hood:{nouns:['Hoodie','Pullover','Hooded Sweat'],cloth:['Brushed Fl
 const WORDS=['Harbour','Meridian','Atlas','Quiet','Studio','Northline','Drift','Cinder','Marlow','Vesper','Orchard','Foundry','Solstice','Ridge','Calder','Ember'];
 const FITS=['A relaxed cut','A clean, straight fit','An easy oversized shape','A tailored line'],USES=['made for layering through the week','that holds its shape from morning to evening','with room to move','for warm days and cool evenings'];
 const SIZES=['XS','S','M','L','XL','XXL'],pools=new Map();
-const opts={count:8,collections:new Set(COLLECTIONS),sizes:new Set(['S','M','L','XL']),min:0,max:0,stockMin:0,stockMax:20,provider:'openverse',cut:true,visible:true};
+const opts={count:8,collections:new Set(COLLECTIONS),sizes:new Set(['S','M','L','XL']),min:0,max:0,stockMin:0,stockMax:20,provider:'openverse',cut:false,visible:true};
 let drafts=[],busy=false,serial=0;
+const photoCache=new Map();
+function clearPhotoCache(){for(const p of photoCache.values())if(p?.preview)URL.revokeObjectURL(p.preview);photoCache.clear();pools.clear()}
+async function checkedPhoto(p){if(photoCache.has(p.id))return photoCache.get(p.id);try{const r=await fetch(p.src,{signal:AbortSignal.timeout(12000)});if(!r.ok)throw Error('Photo unavailable');const blob=await r.blob();if(!['image/jpeg','image/png','image/webp'].includes(blob.type)||blob.size>8000000)throw Error('Unsupported photo');const preview=URL.createObjectURL(blob);try{const img=new Image();img.src=preview;await img.decode();const photo={...p,preview};photoCache.set(p.id,photo);return photo}catch(e){URL.revokeObjectURL(preview);throw e}}catch{photoCache.set(p.id,null);return null}}
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),one=a=>a[rand(0,a.length-1)];
 
 function uniqueName(kind){
@@ -22,35 +25,58 @@ function make(collection){
   const kind=one(Object.keys(KINDS)),[colourName,color]=one(PALETTE),[lo,hi]=opts.max>opts.min?[opts.min,opts.max]:KINDS[kind].price;
   const name=uniqueName(kind),stock=Object.fromEntries(SIZES.filter(s=>opts.sizes.has(s)).map(s=>[s,rand(opts.stockMin,Math.max(opts.stockMin,opts.stockMax))]));
   return {name,kind,collection,color,colourName,stock,price:(Math.max(1,Math.round(rand(lo,hi)/100))*100-1)*100,
-    description:one(FITS)+' in '+colourName.toLowerCase()+' '+name.split(' ').slice(1,-1).join(' ').toLowerCase()+', '+one(USES)+'. Sample piece, not for sale.',photo:null};
+    description:one(FITS)+' in '+colourName.toLowerCase()+' '+name.split(' ').slice(1,-1).join(' ').toLowerCase()+', '+one(USES)+'. Sample piece, not for sale.',photo:null,provider:opts.provider,requiresPhoto:opts.provider!=='none'};
 }
-async function pool(kind){
-  const key=opts.provider+kind;
-  if(!pools.has(key)||!pools.get(key).list.length){
-    const page=(pools.get(key)?.page||0)+1,list=await api('admin/photos?provider='+opts.provider+'&page='+page+'&q='+encodeURIComponent(KINDS[kind].query));
-    pools.set(key,{page,list:list.sort(()=>Math.random()-.5)});
+async function pool(kind,provider){
+  const key=provider+kind;
+  if(!pools.has(key))pools.set(key,{page:0,list:[],all:[],exhausted:false});
+  const p=pools.get(key);
+  if(!p.list.length&&!p.exhausted){
+    try{
+      const page=++p.page,list=await api('admin/photos?provider='+provider+'&page='+page+'&q='+encodeURIComponent(KINDS[kind].query));
+      const fresh=list.filter(x=>!p.all.some(y=>x.id===y.id));
+      p.list=fresh.sort(()=>Math.random()-.5);p.all.push(...fresh);
+      if(!fresh.length||page>=3)p.exhausted=true;
+    }catch{p.exhausted=true}
   }
-  return pools.get(key);
+  return p;
 }
-// A photo is used by one draft at a time, and never twice for the same provider page.
+// Real-photo mode never silently falls back to an illustration.
+// Reuse verified photos only after exhausting fresh candidates, so a large batch remains useful.
 async function assignPhoto(d){
-  if(opts.provider==='none'){d.photo=null;return}
-  const p=await pool(d.kind),used=new Set(drafts.map(x=>x.photo?.id));let next;
-  while((next=p.list.pop())&&used.has(next.id));
-  d.photo=next||null;
+  if(!d.requiresPhoto){d.photo=null;return}
+  const used=new Set(drafts.filter(x=>x!==d).map(x=>x.photo?.id));
+  const current=d.photo?.id,p=await pool(d.kind,d.provider);
+  let next=null;
+  for(let round=0;round<3&&!next;round++){
+    while(p.list.length&&!next){
+      const candidate=p.list.pop();
+      if(candidate.id!==current&&!used.has(candidate.id))next=await checkedPhoto(candidate);
+    }
+    if(next||p.exhausted)break;
+    await pool(d.kind,d.provider);
+  }
+  if(!next)for(const candidate of p.all.filter(x=>x.id!==current&&!used.has(x.id))){next=await checkedPhoto(candidate);if(next)break}
+  if(!next)for(const candidate of p.all.filter(x=>x.id!==current)){next=await checkedPhoto(candidate);if(next)break}
+  if(!next&&current)return;
+  d.photo=next;
+  if(next?.color){d.color=next.color;d.colourName=next.colourName;d.name=one(WORDS)+' '+next.label;const taken=new Set([...state.products,...drafts.filter(x=>x!==d)].map(x=>x.name.toLowerCase()));while(taken.has(d.name.toLowerCase()))d.name=one(WORDS)+' '+next.label+' '+(++serial);d.description=next.label+'. Reference photograph for a demonstration product; not for sale.'}
+  d.photoError=next?'':'No usable photograph. Retry, choose a different provider, or remove this draft.';
 }
 async function generate(){
   const cols=COLLECTIONS.filter(k=>opts.collections.has(k));
   if(!cols.length||!opts.sizes.size)return toast('Choose at least one collection and one size.');
-  busy=true;render();drafts=[];
+  busy=true;clearPhotoCache();drafts=[];render();
   for(let i=0;i<opts.count;i++)drafts.push(make(cols[i%cols.length]));
-  try{for(const d of drafts)await assignPhoto(d)}catch(e){toast(e.message+' Drafts use illustrations instead.')}
+  for(const d of drafts){try{await assignPhoto(d)}catch{d.photoError='Photo unavailable. Retry or remove this draft.'}}
   busy=false;render();
+  const missing=drafts.filter(d=>d.requiresPhoto&&!d.photo).length;
+  if(missing)toast(missing+' drafts need photos before publishing. No illustrations will be substituted.');
 }
 async function publishOne(d){
   let image='';
   if(d.photo){
-    const r=await fetch(d.photo.src);if(!r.ok)throw Error('A photo could not be downloaded. Pick another one.');
+    const r=await fetch(d.photo.preview||d.photo.src);if(!r.ok)throw Error('A photo could not be downloaded. Pick another one.');
     const prepared=await prepareProductImage(await r.blob(),{remove:opts.cut,fit:false,max:1100,quality:.82});image=await uploadBlob(prepared.blob);
   }
   const data={sample:true,name:d.name,collection:d.collection,description:d.description,price:d.price,color:d.color,kind:d.kind,stock:d.stock,image,pair_image:'',active:opts.visible};
@@ -58,25 +84,26 @@ async function publishOne(d){
   await api('admin/product',data);
 }
 async function publish(button){
+  if(drafts.some(d=>d.requiresPhoto&&!d.photo))return toast('Every photo-mode draft needs a valid photograph. Retry or remove the missing drafts.');
   if(drafts.some(d=>d.photo)&&state.upgrade)return toast('Apply the database update first, so photo credits are saved.');
   if(!await ask({title:'Publish '+drafts.length+' sample pieces?',text:'They are labelled as samples and cannot be ordered. Check that every photo shows what you expect.'}))return;
   busy=true;button.disabled=true;let done=0;const total=drafts.length;
   try{while(drafts.length){button.textContent='Publishing '+(done+1)+' of '+total+'…';await publishOne(drafts[0]);drafts.shift();done++}}
   catch(e){toast(e.message+' ('+done+' published, the rest are still here.)')}
-  busy=false;await refresh();if(done===total)toast(done+' sample pieces published');
+  busy=false;if(!drafts.length)clearPhotoCache();await refresh();if(done===total)toast(done+' sample pieces published');
 }
 
 function draftCard(d,i){
-  const art=el('div',undefined,'art'),img=d.photo?el('img'):garment(d);art.style.setProperty('--c',d.color);
-  if(d.photo){img.src=d.photo.src;img.alt=d.name;img.loading='lazy';img.onerror=()=>{d.photo=null;render()}}art.append(img);
+  const art=el('div',undefined,'art');art.style.setProperty('--c',d.color);
+  if(d.photo){const img=el('img');img.src=d.photo.preview||d.photo.src;img.alt=d.name;img.loading='lazy';img.onerror=()=>{d.photo=null;d.photoError='Photo could not be displayed. Retry or remove this draft.';render()};art.append(img)}else if(d.requiresPhoto){art.append(el('p',d.photoError||'Photograph unavailable','muted'))}else art.append(garment(d));
   const [ln,n]=field('Name','text',d.name),[lp,p]=field('Price ('+settings.currency+')','number',d.price/100),[lc,c]=select('Collection',COLLECTIONS.map(k=>[k,name(k)]),d.collection),[lco,co]=field('Colour','color',d.color),[ls,s]=field('Stock','text',Object.entries(d.stock).map(([k,v])=>k+':'+v).join(', ')),[ld,desc]=area('Description',d.description,3);
   n.maxLength=100;p.min=0;
   n.onchange=()=>d.name=n.value.trim()||d.name;p.onchange=()=>d.price=Math.max(0,Math.round(Number(p.value)*100));c.onchange=()=>d.collection=c.value;desc.onchange=()=>d.description=desc.value;co.onchange=()=>{d.color=co.value;render()};
   s.onchange=()=>{const stock={};for(const part of s.value.split(',')){const m=part.trim().match(/^([A-Za-z0-9 /.-]{1,12}):\s*(\d{1,5})$/);if(!m){s.value=Object.entries(d.stock).map(([k,v])=>k+':'+v).join(', ');return toast('Write stock as S:4, M:6')}stock[m[1].trim()]=Number(m[2])}d.stock=stock};
   const photo=btn('Another photo',async()=>{photo.disabled=true;try{await assignPhoto(d);if(!d.photo)toast('No more photos for this type.')}catch(e){toast(e.message)}render()},'link');
-  photo.disabled=opts.provider==='none';
+  photo.disabled=!d.requiresPhoto||busy;
   const edit=el('details');edit.append(el('summary','Edit'),box('form',ln,lp,lc,lco,ls,ld));
-  return box('product draft',art,el('strong',d.name),el('small',name(d.collection)+' · '+money(d.price)+' · '+d.colourName),d.photo?el('small',d.photo.credit):el('small','Illustration (no photo)'),
+  return box('product draft',art,el('strong',d.name),el('small',name(d.collection)+' · '+money(d.price)+' · '+d.colourName),d.photo?el('small',d.photo.credit+(drafts.filter(x=>x.photo?.id===d.photo.id).length>1?' · Reused reference photo':'')):el('small',d.requiresPhoto?'Missing photograph — publishing blocked':'Illustration (selected manually)'),
     box('row tight',photo,btn('Regenerate',async()=>{const fresh=make(d.collection);drafts[i]=fresh;try{await assignPhoto(fresh)}catch(e){toast(e.message)}render()},'link'),btn('Remove',()=>{drafts.splice(i,1);render()},'link danger')),edit);
 }
 
@@ -84,17 +111,17 @@ PAGES.samples=function(){
   const num=(label,key,min,max)=>{const [l,i]=field(label,'number',opts[key]||'');i.min=min;i.max=max;i.onchange=()=>opts[key]=Math.max(min,Math.min(max,Math.round(Number(i.value)||min)));return l};
   const checks=(legend,list,set)=>box('row tight',el('small',legend),...list.map(([v,label])=>{const l=el('label',undefined,'check');l.append(tick(label,set.has(v),on=>on?set.add(v):set.delete(v)),label);return l}));
   const flag=(label,key)=>{const l=el('label',undefined,'check');l.append(tick(label,opts[key],on=>opts[key]=on),label);return l};
-  const providers=[['openverse','Openverse (public domain)'],...(state.pexels?[['pexels','Pexels']]:[]),['none','No photos — illustrations']];
+  const providers=[['openverse','Real photos — free photo library + Openverse'],...(state.pexels?[['pexels','Pexels']]:[]),['none','No photos — illustrations']];
   const go=btn(busy?'Working…':drafts.length?'Generate a new batch':'Generate batch',generate,'btn solid');go.disabled=busy;
   const form=card('Sample studio',el('p','Creates clearly labelled sample products that shoppers cannot order. Nothing is stored until you publish.','muted'),
     box('toolbar',num('How many (1–40)','count',1,40),num('Lowest price (blank = by type)','min',0,1000000),num('Highest price','max',0,1000000),num('Lowest stock per size','stockMin',0,1000),num('Highest stock per size','stockMax',0,1000),pick('Photos',providers,opts.provider,v=>{opts.provider=v})),
     checks('Collections',COLLECTIONS.map(k=>[k,name(k)]),opts.collections),checks('Sizes',SIZES.map(s=>[s,s]),opts.sizes),
     box('row tight',flag('Remove plain photo backgrounds','cut'),flag('Visible in store when published','visible')),go,
-    el('small',state.pexels?'Photos provided by Pexels and Openverse. Check each result before publishing.':'Openverse results are marked public domain by their source; check each one before publishing. Add a PEXELS_API_KEY secret in Cloudflare to enable Pexels.','muted'));
+    el('small','Free public-domain reference photos are included via Wikimedia Commons, with Openverse for more variety. Photos may be reused when the library is exhausted. Check each photo before publishing; these are demonstration products, not your own merchandise. Pexels is optional.','muted'));
   root.append(form);
   if(drafts.length){
-    const pub=btn('Publish '+drafts.length+' samples',()=>publish(pub),'btn solid');pub.disabled=busy;
-    root.append(card('Preview',box('grid',...drafts.map(draftCard)),box('row end',btn('Discard all',()=>{drafts=[];render()},'btn'),pub)));
+    const pub=btn('Publish '+drafts.length+' samples',()=>publish(pub),'btn solid');pub.disabled=busy||drafts.some(d=>d.requiresPhoto&&!d.photo);
+    root.append(card('Preview',box('grid',...drafts.map(draftCard)),box('row end',btn('Discard all',()=>{drafts=[];clearPhotoCache();render()},'btn'),pub)));
   }
   manage();
 };
