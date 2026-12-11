@@ -41,7 +41,7 @@
  modal.addEventListener('close',()=>modal.classList.remove('qv-open'));
  // quick view (shop cards only; detail() still serves hero, rail, wishlist)
  function qv(p){cur=p;const b=open(p.name),sample=isSample(p),i=list.findIndex(x=>x.id===p.id);modal.classList.add('qv-open');b.querySelector('.kicker').textContent=label(p.collection)+' / Quick view';
-  const art=el('div',undefined,'qv-art'),img=garment(p);art.style.setProperty('--product-color',p.color);art.append(img);
+  const art=el('div',undefined,'qv-art'),img=garment(p);art.style.setProperty('--product-color',p.color);art.append(img);galleryStrip(p,art);
   if(list.length>1&&i>=0){const nav=el('div',undefined,'qv-nav'),pv=btn('←',()=>qv(list[(i-1+list.length)%list.length])),nx=btn('→',()=>qv(list[(i+1)%list.length]));pv.setAttribute('aria-label','Previous piece');nx.setAttribute('aria-label','Next piece');nav.append(pv,el('span',(i+1)+' / '+list.length),nx);art.append(nav)}
   if(!reduced){art.onpointermove=e=>{if(e.pointerType==='touch')return;const r=art.getBoundingClientRect();img.style.transform='rotateY('+((e.clientX-r.left)/r.width-.5)*14+'deg) rotateX('+(-((e.clientY-r.top)/r.height-.5)*10)+'deg)'};art.onpointerleave=()=>{img.style.transform=''}}
   let size=Object.keys(p.stock).sort((x,y)=>rank(x)-rank(y)).find(k=>p.stock[k]>0)||'',qty=1;const chips=[],info=el('div',undefined,'qv-info'),sizes=el('div',undefined,'qv-sizes'),note=el('small',undefined,'qv-note'),out=el('output','1'),total=el('strong'),addB=btn('Add to bag',()=>add(p,size,qty),'primary'),minus=btn('−',()=>{qty--;sync()}),plus=btn('+',()=>{qty++;sync()});

@@ -1,38 +1,314 @@
 'use strict';
-let state={products:[],orders:[],customers:[]},page='overview';const root=$('#adminContent'),ed=$('#editor'),eb=$('#editorBody');$('#editorClose').onclick=()=>ed.close();
-const tabs={overview:'Overview',products:'Products & inventory',orders:'Orders',customers:'Customers',branding:'Brand & collections',policies:'Legal & support',payments:'Payment settings'};
-async function refresh(){state=await api('admin');settings=state.settings;brand();render()}
-function signIn(){root.replaceChildren();$('#adminTitle').textContent='Admin sign in';$('#adminNav').replaceChildren();$('#logout').hidden=true;let box=el('div',undefined,'admin-panel login-panel');box.append(el('h2','Store access'),el('p','Sign in using the store owner account. First-time setup is available if your deployment has a setup token.'),loginForm(false,async()=>{if(session.role!=='admin'){session=await api('logout',{});throw Error('This account is not an administrator.')}await refresh()}));root.append(box);api('setup-status').then(r=>{if(r.available)box.append(btn('Create first administrator',setupForm,'outline'))}).catch(e=>toast(e.message))}
-function setupForm(){root.replaceChildren();$('#adminTitle').textContent='Create store owner';let x=el('section',undefined,'admin-panel login-panel'),f=el('form',undefined,'form'),[a,t]=field('Deployment setup token','password'),[b,e]=field('Owner email','email'),[c,p]=field('New password (12+ characters)','password'),submit=el('button','Create owner account','primary');submit.type='submit';for(let i of [t,e,p])i.required=true;p.minLength=12;f.append(a,b,c,submit);f.onsubmit=async ev=>{ev.preventDefault();submit.disabled=true;try{session=await api('setup',{token:t.value,email:e.value,password:p.value});await refresh()}catch(err){toast(err.message)}finally{submit.disabled=false}};x.append(el('h2','One-time setup'),el('p','Use the secret configured in Cloudflare. This screen is disabled after the first owner is created.'),f,btn('Back to sign in',signIn,'plain'));root.append(x)}
-function nav(){let n=$('#adminNav');n.replaceChildren();Object.entries(tabs).forEach(([k,v])=>n.append(btn(v,()=>{page=k;render()},'nav-tab'+(k===page?' active':''))));$('#logout').hidden=false}
-function table(headers,rows){let wrap=el('div',undefined,'table-wrap'),t=el('table'),head=el('thead'),tr=el('tr');headers.forEach(h=>tr.append(el('th',h)));head.append(tr);t.append(head);let body=el('tbody');rows.forEach(r=>{let tr=el('tr');r.forEach(v=>{let td=el('td');td.append(v instanceof Node?v:document.createTextNode(String(v)));tr.append(td)});body.append(tr)});t.append(body);wrap.append(t);return wrap}
-function panel(title){let x=el('section',undefined,'admin-panel');x.append(el('h2',title));root.append(x);return x}
-function render(){nav();$('#adminTitle').textContent=tabs[page];root.replaceChildren();if(page==='overview'){let cards=el('div',undefined,'metrics');for(let [k,v] of [['Visible products',state.products.filter(p=>p.active).length],['Hidden products',state.products.filter(p=>!p.active).length],['Units in stock',state.products.filter(p=>p.active).reduce((n,p)=>n+Object.values(p.stock).reduce((a,b)=>a+b,0),0)],['Orders',state.orders.length],['Customers',state.customers.length],['Order value',money(state.orders.filter(o=>o.status!=='cancelled').reduce((n,o)=>n+o.total,0))]]){let c=el('div',undefined,'metric');c.append(el('small',k),el('strong',v));cards.append(c)}root.append(cards);let x=panel('Inventory watch');let low=state.products.filter(p=>Object.values(p.stock).some(n=>n<=3));x.append(low.length?table(['Product','Low sizes'],low.map(p=>[p.name,Object.entries(p.stock).filter(([k,n])=>n<=3).map(([k,n])=>k+': '+n).join(', ')])):el('p','No low-stock sizes.'),btn('Manage catalog',()=>{page='products';render()},'primary'));panel('Store status').append(el('p','Ordering is '+(settings.checkout==='cod'?'open for cash on delivery':'closed')+'. Configure payment and shipping before launch.'))}if(page==='products')catalogPanel();if(page==='orders')ordersPanel();if(page==='customers')customersPanel();if(page==='branding')settingsEditor('Brand identity',['brand','tagline','intro','accent','logo','currency','seasonal','lookbook','studio','rail','contact']);if(page==='policies')settingsEditor('Editable policy placeholders',['faq','shipping','returns','privacy','terms']);if(page==='payments'){let x=panel('Payment configuration');x.append(el('p','Enable cash on delivery only after confirming your shipping and legal settings. Online payments are not connected.'));settingsEditor('Checkout and shipping',['checkout','shipping_fee','payment']);panel('Online payments').append(el('p','Connect an eligible merchant payment provider before accepting online payments.'))}}
-async function upload(file){if(!file||file.size>4_000_000)throw Error('Choose an image under 4 MB.');let data=await new Promise((res,rej)=>{let r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(file)});return (await api('admin/upload',{data})).image}
-function uploadControl(value,onChange){let l=el('label','Image upload'),i=el('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';let text=el('small',value?'Image attached':'No image uploaded');i.onchange=async()=>{if(!i.files[0])return;i.disabled=true;try{let path=await upload(i.files[0]);onChange(path);text.textContent='Uploaded successfully';toast('Image uploaded')}catch(e){toast(e.message)}finally{i.disabled=false;i.value=''}};l.append(i,text,btn('Clear image',()=>{onChange('');text.textContent='No image uploaded'},'plain'));return l}
-function productUploadControl(value,onChange,{pair=false}={}){let box=el('div',undefined,'image-workbench'),label=el('label',pair?'Paired model photograph (optional)':'Product photograph'),i=el('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';label.append(i);let status=el('small',value?'Image attached':'Choose an image'),preview=el('img',undefined,'upload-preview');preview.alt='Processed image preview';preview.hidden=!value;if(value)preview.src=value;let controls=el('div',undefined,'image-options'),[lr,r]=field('Auto-remove plain background','checkbox'),[lf,fit]=field('Center and resize','checkbox');r.checked=!pair;fit.checked=!pair;controls.append(lr,lf);let file=null,processed=null,url='',generation=0;const apply=btn('Use processed image',async()=>{if(!processed)return;apply.disabled=i.disabled=r.disabled=fit.disabled=true;try{let path=await upload(processed);onChange(path);status.textContent='Image uploaded. Save product to publish.';processed=null;file=null;i.value='';toast('Image attached')}catch(e){toast(e.message);apply.disabled=false}finally{i.disabled=r.disabled=fit.disabled=false}},'primary');apply.disabled=true;async function process(){if(!file)return;let token=++generation;apply.disabled=true;status.textContent='Processing image…';try{let out=await prepareProductImage(file,{remove:r.checked,fit:fit.checked});if(token!==generation)return;if(url)URL.revokeObjectURL(url);processed=out.blob;url=URL.createObjectURL(processed);preview.src=url;preview.hidden=false;status.textContent=out.status+' · '+Math.round(processed.size/1024)+' KB';apply.disabled=false}catch(e){if(token===generation){processed=null;status.textContent=e.message}}}i.onchange=()=>{file=i.files[0];if(file)process()};r.onchange=fit.onchange=process;box.append(label,controls,preview,status,apply,btn('Clear image',()=>{if(i.disabled)return;generation++;file=processed=null;i.value='';if(url)URL.revokeObjectURL(url);url='';onChange('');preview.hidden=true;preview.removeAttribute('src');apply.disabled=true;status.textContent='No image attached'},'plain'));box.hasPending=()=>!!file||i.disabled;return box}
-function editor(p,copy=null){let orig=p||copy||{name:'',collection:'seasonal',description:'',price:0,color:'#89908a',kind:'hood',stock:{S:0,M:0,L:0,XL:0},image:'',pair_image:'',active:1},image=orig.image,pairImage=orig.pair_image||'';eb.replaceChildren(el('h2',p?'Edit product':'Add product'));let f=el('form',undefined,'form'),[ln,n]=field('Product name','text',orig.name),[lc,c]=select('Collection',['seasonal','lookbook','studio','rail'].map(k=>[k,settings[k]]),orig.collection),[lp,price]=field('Price ('+settings.currency+')','number',orig.price/100),[lco,co]=field('Colour','color',orig.color),[lk,k]=select('Sample illustration', [['hood','Hoodie'],['coat','Coat'],['shirt','Shirt'],['dress','Dress']],orig.kind),[ld,d]=field('Description','text',orig.description),[lst,st]=field('Sizes and stock (e.g. S:10, M:5)','text',Object.entries(orig.stock).map(([k,v])=>k+':'+v).join(', ')),[la,a]=select('Visibility',[['yes','Visible'],['no','Hidden']],orig.active?'yes':'no');n.required=true;n.maxLength=100;price.min=0;price.step='.01';price.required=true;let preview=el('div',undefined,'detail-art');const draw=()=>preview.replaceChildren(garment({...orig,image,color:co.value,kind:k.value}));draw();co.oninput=k.onchange=draw;let mainUpload=productUploadControl(image,v=>{image=v;draw()}),pairUpload=productUploadControl(pairImage,v=>{pairImage=v},{pair:true});f.append(ln,lc,lp,lco,lk,ld,lst,la,preview,mainUpload,pairUpload,el('small','Optional: upload a licensed photo of two models wearing this product. If omitted, the seasonal studio uses an illustrative two-model preview.')); let submit=el('button','Save product','primary');submit.type='submit';f.append(submit);f.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{if(mainUpload.hasPending()||pairUpload.hasPending())throw Error('Apply or clear pending image previews before saving');let stock={};for(let pair of st.value.split(',')){let m=pair.trim().match(/^([^:]+):\s*(\d+)$/);if(!m||Object.hasOwn(stock,m[1].trim()))throw Error('Enter unique sizes as S:10, M:5');stock[m[1].trim()]=Number(m[2])}await api('admin/product',{id:p?.id,version:p?.version,name:n.value,collection:c.value,price:Math.round(Number(price.value)*100),color:co.value,kind:k.value,description:d.value,stock,image,pair_image:pairImage,active:a.value==='yes'});ed.close();await refresh();toast('Product saved')}catch(e){toast(e.message)}finally{submit.disabled=false}};eb.append(f);if(p)eb.append(btn('Delete permanently',async()=>{await removeOne(p,true)},'danger'),btn(p.active?'Archive product':'Restore product',async()=>{if(!confirm(p.active?'Hide this product?':'Restore this product?'))return;try{await api('admin/bulk-products',{action:p.active?'archive-selected':'restore-selected',ids:[p.id]});ed.close();await refresh();toast('Visibility updated')}catch(e){toast(e.message)}},'danger'));ed.showModal()}
-function orderEditor(o){eb.replaceChildren(el('h2','Order '+o.id),el('p',o.email),el('h3',money(o.total,o.currency)),el('p','Status: '+o.status),el('p','Delivery address: '+Object.values(o.address).join(', ')),...o.items.map(i=>el('p',i.name+' · '+i.size+' × '+i.qty)));eb.append(el('p','Payment: '+o.payment_status));if(o.status==='delivered'&&o.payment_status==='unpaid')eb.append(btn('Confirm cash collected',async()=>{if(!confirm('Confirm payment was actually received?'))return;try{await api('admin/payment',{id:o.id,collected:true});ed.close();await refresh();toast('Payment recorded')}catch(e){toast(e.message)}},'primary'));let opts={placed:['processing','cancelled'],processing:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]}[o.status];for(let status of opts)eb.append(btn('Mark '+status,async()=>{try{await api('admin/order',{id:o.id,status});ed.close();await refresh();toast('Order updated')}catch(e){toast(e.message)}},'outline'));ed.showModal()}
-function settingsEditor(title,keys){let x=panel(title),f=el('form',undefined,'form'),inputs={},logo=settings.logo;for(let k of keys){if(k==='logo'){f.append(uploadControl(logo,v=>logo=v));continue}let l,i;if(k==='checkout'){[l,i]=select('Ordering mode',[['disabled','Closed — browsing only'],['cod','Cash on delivery']],settings[k])}else if(k==='shipping_fee'){[l,i]=field('Flat shipping fee (minor units; 100 = ₹1)','number',settings[k]);i.min=0;i.step=1}else if(k==='currency'){[l,i]=select('Currency (before orders only)',['INR','USD','EUR','GBP'].map(x=>[x,x]),settings[k])}else if(['intro','faq','shipping','returns','privacy','terms','payment'].includes(k)){l=el('label',k.toUpperCase());i=el('textarea');i.value=settings[k];i.rows=4;l.append(i)}else [l,i]=field(k.toUpperCase(),k==='accent'?'color':'text',settings[k]);inputs[k]=i;f.append(l)}let b=el('button','Save changes','primary');b.type='submit';f.append(b);f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{if(f.querySelector('input[type=file]')?.disabled)throw Error('Image upload is still running');let data=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]));if(keys.includes('logo'))data.logo=logo;await api('admin/settings',data);await refresh();toast('Settings saved')}catch(e){toast(e.message)}finally{b.disabled=false}};x.append(f)}
-let catalogQuery={search:'',visibility:'all',collection:'all',sort:'recent'};
-async function changeCatalog(action,ids,confirmation,count){return api('admin/bulk-products',{action,ids,confirmation,count})}
-async function removeOne(p,fromEditor=false){if(prompt('Permanently delete '+p.name+'? Ordered items will be archived instead. Type DELETE.')!=='DELETE')return;try{let r=await changeCatalog('remove-selected',[p.id],'DELETE');if(fromEditor)ed.close();await refresh();toast(r.removed?'Product deleted':'Product archived or already hidden to preserve history')}catch(e){toast(e.message)}}
-function exportCSV(filename,rows){const esc=v=>'"'+String(v??'').replace(/^[\s\u0000-\u001f]*[=+@-]/,m=>"'"+m).replaceAll('"','""')+'"';let url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function ordersPanel(){let x=panel('Order desk'),tools=el('div',undefined,'catalog-toolbar'),[l,q]=field('Search order or customer','search'),[sl,status]=select('Status',[['all','All statuses'],...['placed','processing','shipped','delivered','cancelled'].map(k=>[k,k])],'all'),[pl,payment]=select('Payment',[['all','All payments'],['unpaid','Unpaid'],['collected','Collected']],'all'),body=el('div'),count=el('p',undefined,'catalog-count');let rows=()=>state.orders.filter(o=>(o.id+' '+o.email).toLowerCase().includes(q.value.trim().toLowerCase())&&(status.value==='all'||status.value===o.status)&&(payment.value==='all'||payment.value===o.payment_status));function draw(){let r=rows();count.textContent=r.length+' orders shown (latest 500 loaded)';body.replaceChildren(table(['Reference','Customer','Value','Status','Payment','Action'],r.map(o=>[o.id,o.email,money(o.total,o.currency),o.status,o.payment_status,btn('Inspect',()=>orderEditor(o),'outline')])));if(!r.length)body.append(el('p','No matching orders.'))}q.oninput=status.onchange=payment.onchange=draw;tools.append(l,sl,pl);x.append(tools,count,btn('Export shown orders',()=>exportCSV('orders.csv',[['Reference','Status','Payment','Total minor units','Currency','Created UTC'],...rows().map(o=>[o.id,o.status,o.payment_status,o.total,o.currency,new Date(o.created*1000).toISOString()])]),'outline'),body);draw()}
-function customersPanel(){let x=panel('Registered customers'),[l,q]=field('Search customer email','search'),body=el('div');function draw(){let list=state.customers.filter(c=>c.email.toLowerCase().includes(q.value.trim().toLowerCase()));body.replaceChildren(el('p',list.length+' customers shown (up to 500 loaded)','catalog-count'),table(['ID','Email'],list.map(c=>[c.id,c.email])))}q.oninput=draw;x.append(l,body);draw()}
-function catalogPanel(){
- const x=panel('Product library'),selected=new Set(),toolbar=el('div',undefined,'catalog-toolbar'),results=el('div'),count=el('p',undefined,'catalog-count'),bulkbar=el('div',undefined,'catalog-bulk');let busy=false;
- const [ls,search]=field('Search','search',catalogQuery.search),[lv,vis]=select('Visibility',[['all','All products'],['visible','Visible'],['hidden','Hidden'],['samples','Samples'],['low','Low stock (≤3)'],['sold','Sold out']],catalogQuery.visibility),[lc,coll]=select('Collection',[['all','All collections'],...['seasonal','lookbook','studio','rail'].map(k=>[k,settings[k]])],catalogQuery.collection),[lo,sort]=select('Sort',[['recent','Recently added'],['name','Name A–Z'],['price','Price low to high'],['stock','Lowest stock']],catalogQuery.sort);
- const total=p=>Object.values(p.stock).reduce((a,b)=>a+b,0);const sample=p=>p.id.startsWith('demo-');
- function rows(){let r=state.products.filter(p=>(p.name+' '+p.description).toLowerCase().includes(search.value.trim().toLowerCase())&&(coll.value==='all'||p.collection===coll.value)&&({all:true,visible:!!p.active,hidden:!p.active,samples:sample(p),low:Object.values(p.stock).some(n=>n<=3),sold:total(p)===0}[vis.value]));if(sort.value==='recent')r.reverse();if(sort.value==='name')r.sort((a,b)=>a.name.localeCompare(b.name));if(sort.value==='price')r.sort((a,b)=>a.price-b.price);if(sort.value==='stock')r.sort((a,b)=>total(a)-total(b));return r}
- const perform=async(action,ids)=>{if(busy)return;let phrase;if(action==='remove-all'||action==='archive-all'){phrase=action==='remove-all'?'DELETE ALL':'ARCHIVE ALL';if(prompt('Apply to '+state.products.length+' products? Ordered items are retained. Type '+phrase)!==phrase)return}else if(action==='remove-selected'){phrase='DELETE';if(prompt('Delete '+ids.length+' selected products? Ordered items are archived instead. Type DELETE.')!==phrase)return}else if(action==='restore-all'&&!confirm('Make ALL hidden products visible, including non-samples?'))return;else if(action==='hide-samples'&&!confirm('Hide all sample products?'))return;
- if(ids&&(!ids.length||ids.length>90))return toast('Select between 1 and 90 products.');busy=true;toolbar.inert=bulkbar.inert=results.inert=true;try{let r=await changeCatalog(action,ids,phrase,state.products.length);await refresh();toast('Catalog updated · '+(r.removed??0)+' deleted · '+(r.changed??r.archived??0)+' changed')}catch(e){toast(e.message)}finally{busy=false;toolbar.inert=bulkbar.inert=results.inert=false}};
- const stats=el('div',undefined,'catalog-stats');for(let [k,n] of [['Visible',state.products.filter(p=>p.active).length],['Hidden',state.products.filter(p=>!p.active).length],['Samples',state.products.filter(sample).length],['Low stock',state.products.filter(p=>Object.values(p.stock).some(n=>n<=3)).length]]){let c=el('div');c.append(el('strong',n),el('small',k));stats.append(c)}
- const actions=el('div',undefined,'admin-actions');actions.append(btn('+ Add product',()=>editor(),'primary'),btn('Show all samples',()=>perform('show-samples'),'outline'),btn('Hide all samples',()=>perform('hide-samples'),'outline'),btn('Restore all products',()=>perform('restore-all'),'outline'),btn('Archive all',()=>perform('archive-all'),'outline'),btn('Delete all products',()=>perform('remove-all'),'danger'),btn('Export CSV',()=>exportCSV('catalog.csv',[['ID','Name','Collection','Price minor units','Currency','Stock','Visibility'],...rows().map(p=>[p.id,p.name,p.collection,p.price,settings.currency,JSON.stringify(p.stock),p.active?'Visible':'Hidden'])]),'outline'));
- toolbar.append(ls,lv,lc,lo,actions);const allTick=el('input');allTick.type='checkbox';allTick.setAttribute('aria-label','Select all filtered products (up to 90)');let allLabel=el('label','Select displayed');allLabel.prepend(allTick);allTick.onchange=()=>{for(let p of rows())if(!allTick.checked)selected.delete(p.id);else if(selected.size<90)selected.add(p.id);draw()};
- const bArchive=btn('Hide selected',()=>perform('archive-selected',[...selected]),'outline'),bRestore=btn('Restore selected',()=>perform('restore-selected',[...selected]),'outline'),bDelete=btn('Delete selected',()=>perform('remove-selected',[...selected]),'danger');bulkbar.append(allLabel,count,bArchive,bRestore,bDelete,btn('Clear selection',()=>{selected.clear();draw()},'plain'));
- function draw(){Object.assign(catalogQuery,{search:search.value,visibility:vis.value,collection:coll.value,sort:sort.value});let list=rows();count.textContent=list.length+' shown · '+selected.size+' selected';allTick.checked=!!list.length&&list.every(p=>selected.has(p.id));allTick.indeterminate=!allTick.checked&&list.some(p=>selected.has(p.id));for(let b of [bArchive,bRestore,bDelete])b.disabled=!selected.size;
- results.replaceChildren(table(['Select','Product','Collection','Price','Stock','Status','Actions'],list.map(p=>{let label=el('div',undefined,'table-product'),txt=el('div');txt.append(el('strong',p.name),el('small',sample(p)?'Sample · not for sale':'Catalog item'));label.append(garment(p),txt);let tick=el('input');tick.type='checkbox';tick.checked=selected.has(p.id);tick.setAttribute('aria-label','Select '+p.name);tick.onchange=()=>{if(tick.checked){if(selected.size>=90)return draw();selected.add(p.id)}else selected.delete(p.id);draw()};let status=el('span',p.active?'Visible':'Hidden','catalog-status '+(p.active?'live':'hidden-product'));let opts=el('div',undefined,'row-actions');opts.append(btn('Edit',()=>editor(p),'outline'),btn(p.active?'Hide':'Show',()=>perform(p.active?'archive-selected':'restore-selected',[p.id]),'outline'),btn('Duplicate',()=>editor(null,{...p,name:('Copy of '+p.name).slice(0,100),active:0,stock:Object.fromEntries(Object.keys(p.stock).map(k=>[k,0]))}),'plain'),btn('Delete',()=>removeOne(p),'danger'));return [tick,label,settings[p.collection],money(p.price),Object.entries(p.stock).map(([k,v])=>k+': '+v).join(' / '),status,opts]})));if(!list.length)results.append(el('p','No matching products. Try changing the filters.'))}
- search.oninput=vis.onchange=coll.onchange=sort.onchange=draw;x.append(stats,toolbar,bulkbar,results);draw();
+let state={products:[],orders:[],customers:[],sales:[],extras:false},page='dashboard',range=30,metric='value',view='grid';
+const root=$('#adminContent'),ed=$('#editor'),eb=$('#editorBody'),COLLECTIONS=['seasonal','lookbook','studio','rail'],LOW=3;
+const FLOW={placed:['processing','cancelled'],processing:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]};
+try{view=localStorage.getItem('ff-admin-view')||'grid';document.body.classList.toggle('mini',localStorage.getItem('ff-admin-mini')==='1')}catch{}
+const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+
+/* ---------- helpers ---------- */
+const ICONS={dashboard:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',analytics:'M4 20V10M10 20V4M16 20v-7M22 20H2',orders:'M6 7h12l1 14H5zM9 10V6a3 3 0 0 1 6 0v4',customers:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7',payments:'M2 5h20v14H2zM2 10h20M6 15h4',products:'M8 3 2 7l3 4 2-1v11h10V10l2 1 3-4-6-4a4 4 0 0 1-8 0z',collections:'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',samples:'M9 3h6M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-10V3M7 15h10',branding:'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-3s0-3 2.500-3h2c2 0 3-1 3-3 0-5-4-9-9-9zM7 12h.01M9 8h.01M15 8h.01',support:'M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4'};
+const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces'}],['Store',{branding:'Branding',support:'Legal & support'}]];
+const TITLES=Object.assign({},...NAV.map(g=>g[1]));
+function icon(k){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',ICONS[k]);s.append(p);return s}
+const sample=p=>p.id.startsWith('demo-'),units=p=>Object.values(p.stock).reduce((a,b)=>a+b,0),isLow=p=>Object.values(p.stock).some(n=>n<=LOW),name=k=>settings[k]||k;
+const day=t=>new Date(t*1000).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),live=o=>o.status!=='cancelled',sum=(a,f)=>a.reduce((n,x)=>n+f(x),0),count=o=>sum(o.items,i=>i.qty);
+const box=(cls,...kids)=>{const x=el('div',undefined,cls);x.append(...kids.filter(k=>k!=null));return x};
+const badge=(text,tone=text)=>el('span',text,'badge '+tone);
+function card(title,...kids){const s=el('section',undefined,'card');if(title)s.append(el('h2',title));s.append(...kids.filter(Boolean));return s}
+const empty=text=>el('p',text,'empty');
+function table(head,rows,none='Nothing to show yet.'){if(!rows.length)return empty(none);const t=el('table'),h=el('tr'),body=el('tbody');head.forEach(x=>h.append(el('th',x)));const th=el('thead');th.append(h);rows.forEach(r=>{const tr=el('tr');r.forEach((v,i)=>{const td=el('td');td.dataset.label=typeof head[i]==='string'?head[i]:'';td.append(v instanceof Node?v:String(v));tr.append(td)});body.append(tr)});t.append(th,body);return box('table-wrap',t)}
+const tick=(label,checked,fn)=>{const i=el('input');i.type='checkbox';i.checked=checked;i.setAttribute('aria-label',label);i.onchange=()=>fn(i.checked);return i};
+const pick=(label,options,value,fn)=>{const [l,s]=select(label,options,value);s.onchange=()=>fn(s.value);return l};
+const search=(label,value,fn)=>{const [l,i]=field(label,'search',value);i.oninput=()=>fn(i.value);return l};
+function area(label,value,rows=4){const l=el('label',label),t=el('textarea');t.value=value;t.rows=rows;t.maxLength=5000;l.append(t);return [l,t]}
+function exportCSV(filename,rows){const esc=v=>'"'+String(v??'').replace(/^[\s\u0000-\u001f]*[=+@-]/,m=>"'"+m).replaceAll('"','""')+'"',url=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})),a=el('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+
+function ask({title,text,ok='Confirm',phrase,danger}){return new Promise(done=>{
+  const d=$('#confirm'),row=box('row end'),go=btn(ok,()=>{d.returnValue='yes';d.close('yes')},'btn solid'+(danger?' red':''));let input;
+  d.replaceChildren(el('h2',title),el('p',text,'muted'));
+  if(phrase){const [l,i]=field('Type '+phrase+' to continue');input=i;go.disabled=true;i.oninput=()=>go.disabled=i.value!==phrase;d.append(l)}
+  row.append(btn('Cancel',()=>d.close('no'),'btn'),go);d.append(row);d.returnValue='no';d.onclose=()=>done(d.returnValue==='yes');d.showModal();input?.focus();
+})}
+async function act(button,fn,message){if(button){button.disabled=true;button.classList.add('busy')}try{const r=await fn();await refresh();if(message)toast(typeof message==='function'?message(r):message);return true}catch(e){toast(e.message);return false}finally{if(button){button.disabled=false;button.classList.remove('busy')}}}
+
+/* ---------- data, routing, auth ---------- */
+async function load(){const [a,sales]=await Promise.all([api('admin'),api('admin/analytics')]);state={...a,sales};settings=a.settings;brand()}
+async function refresh(){const y=scrollY;await load();render();scrollTo(0,y)}
+function skeleton(){root.replaceChildren(box('kpis',...Array.from({length:4},()=>box('card skeleton'))),box('card skeleton tall'))}
+async function enter(){document.body.classList.remove('signed-out');skeleton();await load();const h=location.hash.slice(1);if(TITLES[h])page=h;render()}
+function go(k){page=k;history.replaceState(null,'','#'+k);document.body.classList.remove('menu-open');render();scrollTo(0,0)}
+function nav(){const n=$('#adminNav');n.replaceChildren();for(const [group,items] of NAV){n.append(el('p',group));for(const [k,v] of Object.entries(items)){const b=btn('',()=>go(k),k===page?'active':'');b.title=v;b.append(icon(k),el('span',v));if(k===page)b.setAttribute('aria-current','page');const open=k==='orders'?state.orders.filter(o=>o.status==='placed').length:0;if(open)b.append(el('em',open));n.append(b)}}$('#logout').hidden=$('#reload').hidden=false}
+function signedOut(title){document.body.classList.add('signed-out');root.replaceChildren();$('#adminTitle').textContent=title;$('#adminNav').replaceChildren();$('#logout').hidden=$('#reload').hidden=true;if(ed.open)ed.close()}
+function signIn(){signedOut('Admin sign in');const x=card('Store access',el('p','Sign in with the store owner account.','muted'),loginForm(false,async()=>{if(session.role!=='admin'){session=await api('logout',{});throw Error('This account is not an administrator.')}await enter()}));x.classList.add('login');root.append(x);api('setup-status').then(r=>{if(r.available)x.append(btn('Create first administrator',setupForm,'btn'))}).catch(e=>toast(e.message))}
+function setupForm(){signedOut('Create store owner');const f=el('form',undefined,'form'),[a,t]=field('Deployment setup token','password'),[b,e]=field('Owner email','email'),[c,p]=field('New password (12+ characters)','password'),submit=el('button','Create owner account','btn solid');submit.type='submit';for(const i of [t,e,p])i.required=true;p.minLength=12;f.append(a,b,c,submit);f.onsubmit=async ev=>{ev.preventDefault();submit.disabled=true;try{session=await api('setup',{token:t.value,email:e.value,password:p.value});await enter()}catch(err){toast(err.message)}finally{submit.disabled=false}};const x=card('One-time setup',el('p','Use the secret configured in Cloudflare. This screen is disabled after the first owner is created.','muted'),f,btn('Back to sign in',signIn,'link'));x.classList.add('login');root.append(x)}
+function render(){nav();$('#adminTitle').textContent=TITLES[page];root.replaceChildren();if(!state.extras)root.append(el('p','Database migration 0004 is not applied yet. Gallery images, hotspots, product ordering and the extra branding fields stay off until you run “npm run db:remote”.','notice'));PAGES[page]()}
+
+/* ---------- analytics ---------- */
+function buckets(days){
+  const unit=days>180?'month':days>45?'week':'day',now=new Date(),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-days+1),list=[];
+  for(let d=new Date(start);d<=now;){
+    const next=unit==='month'?new Date(d.getFullYear(),d.getMonth()+1,1):new Date(d.getFullYear(),d.getMonth(),d.getDate()+(unit==='week'?7:1));
+    list.push({from:d/1000,to:next/1000,label:d.toLocaleDateString('en-IN',unit==='month'?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'})});d=next;
+  }
+  return {start:start/1000,list};
 }
-$('#logout').onclick=async()=>{try{session=await api('logout',{});signIn()}catch(e){toast(e.message)}};(async()=>{try{session=await api('session');if(session.role==='admin')await refresh();else signIn()}catch(e){root.replaceChildren(el('p',e.message),btn('Retry',()=>location.reload(),'outline'));toast(e.message)}})();
+const firstOrders=()=>{const m=new Map();for(const o of state.sales)if(live(o))m.set(o.user_id,Math.min(o.created,m.get(o.user_id)??Infinity));return m};
+const METRICS={value:['Order value',o=>sum(o,x=>x.total),v=>money(v)],orders:['Orders',o=>o.length,String],units:['Units sold',o=>sum(o,count),String],buyers:['First-time buyers',null,String]};
+function barChart(points,format){
+  const max=Math.max(...points.map(p=>p.value),0);if(!max)return empty('No activity in this period.');
+  const wrap=box('chart'),plot=box('plot'),axis=box('axis'),tip=box('tip'),labels=box('x'),step=Math.ceil(points.length/7);tip.hidden=true;
+  for(const f of [1,.5,0])axis.append(el('span',format(Math.round(max*f))));
+  points.forEach((p,i)=>{const b=btn('',()=>show(),'bar'),fill=el('i');fill.style.height=(p.value/max*100)+'%';b.append(fill);b.setAttribute('aria-label',p.label+': '+format(p.value));
+    const show=()=>{tip.hidden=false;tip.replaceChildren(el('small',p.label),el('strong',format(p.value)));tip.style.left=Math.max(8,Math.min(92,(i+.5)/points.length*100))+'%'};
+    b.onpointerenter=b.onfocus=show;b.onpointerleave=b.onblur=()=>tip.hidden=true;plot.append(b);labels.append(el('span',i%step?'':p.label))});
+  wrap.append(axis,box('plot-wrap',plot,tip,labels));return wrap;
+}
+function bars(rows,format=String){const max=Math.max(...rows.map(r=>r[1]),0);if(!max)return empty('No data yet.');return box('hbars',...rows.map(([label,v])=>{const track=el('div'),fill=el('i');fill.style.width=(v/max*100)+'%';track.append(fill);return box('hbar',el('span',label),track,el('strong',format(v)))}))}
+function trend(){
+  const {list}=buckets(range),first=[...firstOrders().values()],[title,measure,format]=METRICS[metric];
+  const points=list.map(b=>({label:b.label,value:measure?measure(state.sales.filter(o=>live(o)&&o.created>=b.from&&o.created<b.to)):first.filter(t=>t>=b.from&&t<b.to).length}));
+  const tools=box('row',pick('Measure',Object.entries(METRICS).map(([k,v])=>[k,v[0]]),metric,v=>{metric=v;render()}),pick('Period',[['7','Last 7 days'],['30','Last 30 days'],['90','Last 90 days'],['365','Last 12 months']],String(range),v=>{range=Number(v);render()}));
+  return card(title,tools,barChart(points,format));
+}
+function kpis(){
+  const {start}=buckets(range),now=state.sales.filter(o=>live(o)&&o.created>=start),before=state.sales.filter(o=>live(o)&&o.created<start&&o.created>=start-range*86400);
+  const make=(label,v,prev,format=String)=>{const change=prev?Math.round((v-prev)/prev*100):null;return box('card kpi',el('small',label),el('strong',format(v)),el('span',change===null?'No earlier data to compare':(change>=0?'▲ ':'▼ ')+Math.abs(change)+'% vs previous period',change===null?'muted':change>=0?'up':'down'))};
+  const aov=o=>o.length?Math.round(sum(o,x=>x.total)/o.length):0;
+  return box('kpis',make('Order value',sum(now,o=>o.total),sum(before,o=>o.total),money),make('Orders',now.length,before.length),make('Units sold',sum(now,count),sum(before,count)),make('Average order',aov(now),aov(before),money));
+}
+function sold(since=0){const m=new Map();for(const o of state.sales)if(live(o)&&o.created>=since)for(const i of o.items){const r=m.get(i.id)||{id:i.id,name:i.name,units:0,value:0};r.units+=i.qty;r.value+=i.qty*i.price;m.set(i.id,r)}return [...m.values()].sort((a,b)=>b.units-a.units)}
+const orderRows=list=>list.map(o=>[btn('#'+o.id.slice(0,8),()=>orderDrawer(o),'link'),o.email,day(o.created),money(o.total,o.currency),badge(o.status),badge(o.payment_status)]);
+const ORDER_HEAD=['Order','Customer','Placed','Value','Status','Payment'];
+
+/* ---------- pages ---------- */
+function dashboard(){
+  const low=state.products.filter(p=>p.active&&!sample(p)&&isLow(p)),best=sold(buckets(range).start).slice(0,5);
+  root.append(kpis(),trend(),
+    box('split',card('Bestsellers',table(['Product','Units','Value'],best.map(r=>[r.name,r.units,money(r.value)]),'No sales in this period.')),
+      card('Low stock',table(['Product','Sizes at 3 or fewer',''],low.slice(0,8).map(p=>[p.name,Object.entries(p.stock).filter(([,n])=>n<=LOW).map(([k,n])=>k+': '+n).join(', '),btn('Restock',()=>productDrawer(p),'link')]),'No live product is running low.'),low.length>8?btn('See all '+low.length,()=>{stockFilter='low';go('inventory')},'link'):null)),
+    card('Recent orders',table(ORDER_HEAD,orderRows(state.orders.slice(0,6)),'No orders yet.'),btn('All orders',()=>go('orders'),'link')),
+    el('p','Ordering is '+(settings.checkout==='cod'?'open (cash on delivery).':'closed. Open it under Payments.'),'muted'));
+}
+function analytics(){
+  const real=state.products.filter(p=>!sample(p)),first=firstOrders(),perBuyer=new Map();for(const o of state.sales)if(live(o))perBuyer.set(o.user_id,(perBuyer.get(o.user_id)||0)+1);
+  const byId=new Map(state.products.map(p=>[p.id,p])),byCollection=new Map(COLLECTIONS.map(k=>[k,0]));for(const r of sold(buckets(range).start)){const p=byId.get(r.id);if(p)byCollection.set(p.collection,byCollection.get(p.collection)+r.value)}
+  const stat=(l,v)=>box('card kpi',el('small',l),el('strong',v));
+  root.append(trend(),
+    box('kpis',stat('Registered customers',state.customers.length),stat('Customers who ordered',first.size),stat('Repeat buyers',[...perBuyer.values()].filter(n=>n>1).length),stat('Stock at retail price',money(sum(real,p=>p.price*units(p))))),
+    box('split',card('Orders by status (all time)',bars(Object.keys(FLOW).map(k=>[k,state.sales.filter(o=>o.status===k).length]))),
+      card('Order value by current collection',bars(COLLECTIONS.map(k=>[name(k),byCollection.get(k)]),v=>money(v)),el('small','Selected period. Deleted products are not included.','muted'))),
+    box('split',card('Units in stock by collection',bars(COLLECTIONS.map(k=>[name(k),sum(real.filter(p=>p.collection===k),units)]))),
+      card('Top products by order value (all time)',bars(sold().sort((a,b)=>b.value-a.value).slice(0,8).map(r=>[r.name,r.value]),v=>money(v)))),
+    el('p','Order value counts every order that is not cancelled. Cash actually received is under Payments. Sample pieces are left out of stock figures.','muted'));
+}
+
+let orderFilter={q:'',status:'all',payment:'all'};
+function orders(){
+  const body=el('div'),rows=()=>state.orders.filter(o=>(o.id+' '+o.email+' '+o.address.name).toLowerCase().includes(orderFilter.q.toLowerCase())&&(orderFilter.status==='all'||o.status===orderFilter.status)&&(orderFilter.payment==='all'||o.payment_status===orderFilter.payment));
+  const draw=()=>body.replaceChildren(el('p',rows().length+' orders (latest 500 loaded)','muted'),table(ORDER_HEAD,orderRows(rows()),'No matching orders.'));
+  const set=k=>v=>{orderFilter[k]=v;draw()};
+  root.append(card(null,box('toolbar',search('Search order, email or name',orderFilter.q,set('q')),pick('Status',[['all','All'],...Object.keys(FLOW).map(k=>[k,k])],orderFilter.status,set('status')),pick('Payment',[['all','All'],['unpaid','Unpaid'],['collected','Collected']],orderFilter.payment,set('payment')),
+    btn('Export CSV',()=>exportCSV('orders.csv',[['Reference','Customer','Status','Payment','Total','Currency','Created UTC'],...rows().map(o=>[o.id,o.email,o.status,o.payment_status,o.total/100,o.currency,new Date(o.created*1000).toISOString()])]),'btn')),body));draw();
+}
+function orderDrawer(o){
+  const actions=box('row');
+  if(o.status==='delivered'&&o.payment_status==='unpaid')actions.append(collectButton(o,()=>ed.close()));
+  for(const status of FLOW[o.status]){const b=btn('Mark '+status,async()=>{if(!await ask({title:'Mark order '+status+'?',text:status==='cancelled'?'Stock returns to inventory. This cannot be undone.':'Order statuses only move forward.',danger:status==='cancelled'}))return;if(await act(b,()=>api('admin/order',{id:o.id,status}),'Order updated'))ed.close()},'btn'+(status==='cancelled'?' red':' solid'));actions.append(b)}
+  drawer('Order #'+o.id.slice(0,8),
+    box('row',badge(o.status),badge(o.payment_status)),el('p',o.email+' · '+day(o.created),'muted'),
+    table(['Item','Size','Qty','Amount'],o.items.map(i=>[i.name,i.size,i.qty,money(i.price*i.qty,o.currency)])),
+    el('p','Shipping '+money(o.shipping,o.currency)+' · Total '+money(o.total,o.currency),'total'),
+    el('h3','Deliver to'),el('p',[o.address.name,o.address.line,o.address.city,o.address.postal,o.address.country,o.address.phone].join('\n'),'address'),
+    el('small','Reference '+o.id,'muted'),actions);
+}
+const collectButton=(o,after)=>{const b=btn('Confirm cash collected',async()=>{if(!await ask({title:'Record payment?',text:'Confirm that '+money(o.total,o.currency)+' was actually received.'}))return;if(await act(b,()=>api('admin/payment',{id:o.id,collected:true}),'Payment recorded'))after?.()},'btn solid');return b};
+
+let customerQuery='';
+function customers(){
+  const stats=new Map();for(const o of state.sales){if(!live(o))continue;const s=stats.get(o.user_id)||{n:0,value:0,last:0};s.n++;s.value+=o.total;s.last=Math.max(s.last,o.created);stats.set(o.user_id,s)}
+  const body=el('div'),rows=()=>state.customers.map(c=>({...c,...(stats.get(c.id)||{n:0,value:0,last:0})})).filter(c=>c.email.toLowerCase().includes(customerQuery.toLowerCase())).sort((a,b)=>b.value-a.value);
+  const history=c=>drawer(c.email,table(['Order','Placed','Value','Status'],state.orders.filter(o=>o.user_id===c.id).map(o=>[btn('#'+o.id.slice(0,8),()=>orderDrawer(o),'link'),day(o.created),money(o.total,o.currency),badge(o.status)]),'No orders from this customer in the latest 500.'));
+  const draw=()=>body.replaceChildren(el('p',rows().length+' customers','muted'),table(['Email','Orders','Order value','Last order',''],rows().map(c=>[c.email,c.n,money(c.value),c.last?day(c.last):'—',btn('History',()=>history(c),'link')]),'No customers yet.'));
+  root.append(card(null,box('toolbar',search('Search email',customerQuery,v=>{customerQuery=v;draw()}),btn('Export CSV',()=>exportCSV('customers.csv',[['Email','Orders','Order value','Currency'],...rows().map(c=>[c.email,c.n,c.value/100,settings.currency])]),'btn')),body));draw();
+}
+
+function settingsForm(title,fields,note){
+  const f=el('form',undefined,'form'),inputs={};
+  for(const [k,label,type,options] of fields){
+    if(!Object.hasOwn(settings,k))continue;
+    let l,i;
+    if(type==='select')[l,i]=select(label,options,settings[k]);else if(type==='area')[l,i]=area(label,settings[k]);else if(type==='money'){[l,i]=field(label,'number',Number(settings[k])/100);i.min=0;i.step='.01';i.required=true}else{[l,i]=field(label,type||'text',settings[k]);i.maxLength=5000}
+    inputs[k]=[i,type];f.append(l);
+  }
+  const save=el('button','Save changes','btn solid');save.type='submit';f.append(save);
+  f.onsubmit=e=>{e.preventDefault();act(save,()=>api('admin/settings',Object.fromEntries(Object.entries(inputs).map(([k,[i,type]])=>[k,type==='money'?String(Math.round(Number(i.value)*100)):i.value]))),'Saved')};
+  return card(title,note?el('p',note,'muted'):null,f);
+}
+function payments(){
+  const done=state.sales.filter(o=>o.payment_status==='collected'),due=state.orders.filter(o=>o.status==='delivered'&&o.payment_status==='unpaid'),open=state.sales.filter(o=>['placed','processing','shipped'].includes(o.status));
+  const stat=(l,v,s)=>box('card kpi',el('small',l),el('strong',v),el('span',s,'muted'));
+  root.append(box('kpis',stat('Cash collected',money(sum(done,o=>o.total)),done.length+' orders'),stat('Delivered, awaiting cash',money(sum(due,o=>o.total)),due.length+' orders'),stat('Still in fulfilment',money(sum(open,o=>o.total)),open.length+' orders')),
+    card('Awaiting collection',table(['Order','Customer','Value',''],due.map(o=>[btn('#'+o.id.slice(0,8),()=>orderDrawer(o),'link'),o.email,money(o.total,o.currency),collectButton(o)]),'Nothing outstanding.')),
+    settingsForm('Checkout',[['checkout','Ordering','select',[['disabled','Closed — browsing only'],['cod','Open — cash on delivery']]],['shipping_fee','Flat shipping fee ('+settings.currency+')','money'],['payment','Payment note shown to shoppers','area']],'Cash on delivery is the only payment method this store supports. No online payment gateway is connected.'));
+}
+
+/* ---------- catalog ---------- */
+let cat={q:'',show:'all',collection:'all',sort:'order'},selected=new Set();
+const catalogRows=()=>{const r=state.products.filter(p=>(p.name+' '+p.description).toLowerCase().includes(cat.q.toLowerCase())&&(cat.collection==='all'||p.collection===cat.collection)&&({all:true,live:!!p.active,hidden:!p.active,samples:sample(p),real:!sample(p),low:isLow(p),sold:!units(p)}[cat.show]));
+  if(cat.sort==='name')r.sort((a,b)=>a.name.localeCompare(b.name));if(cat.sort==='price')r.sort((a,b)=>a.price-b.price);if(cat.sort==='stock')r.sort((a,b)=>units(a)-units(b));return r};
+const bulk=(action,ids,extra={})=>api('admin/bulk-products',{action,ids,...extra});
+const toggle=(p,b)=>act(b,()=>bulk(p.active?'archive-selected':'restore-selected',[p.id]),p.active?'Product hidden':'Product restored');
+async function remove(p){if(!await ask({title:'Delete '+p.name+'?',text:'This is permanent. A product that appears in an order is hidden instead, to keep the history.',ok:'Delete',phrase:'DELETE',danger:true}))return false;return act(null,()=>bulk('remove-selected',[p.id],{confirmation:'DELETE'}),r=>r.removed?'Product deleted':'Kept as hidden because it has orders')}
+const duplicate=p=>productDrawer(null,{...p,name:('Copy of '+p.name).slice(0,100),active:0,stock:Object.fromEntries(Object.keys(p.stock).map(k=>[k,0]))});
+const rowActions=p=>{const hide=btn(p.active?'Hide':'Restore',()=>toggle(p,hide),'link');return box('row tight',btn('Edit',()=>productDrawer(p),'link'),btn('Duplicate',()=>duplicate(p),'link'),hide,btn('Delete',()=>remove(p),'link danger'))};
+function products(){
+  for(const id of selected)if(!state.products.some(p=>p.id===id))selected.delete(id);
+  const body=el('div'),bar=box('bulk');
+  const select90=(id,on)=>{if(!on)selected.delete(id);else if(selected.size<90)selected.add(id);else toast('Up to 90 products at once.');draw()};
+  async function many(button,action){
+    const ids=[...selected];
+    if(action==='remove-selected'){if(!await ask({title:'Delete '+ids.length+' products?',text:'Ordered products are hidden instead.',ok:'Delete',phrase:'DELETE',danger:true}))return}
+    else if(!await ask({title:(action==='archive-selected'?'Hide ':'Restore ')+ids.length+' products?',text:'This changes what shoppers see.'}))return;
+    if(await act(button,()=>bulk(action,ids,action==='remove-selected'?{confirmation:'DELETE'}:{}),'Catalog updated')){selected.clear();render()}
+  }
+  function bulkbar(rows){
+    const all=tick('Select all shown',rows.length>0&&rows.every(p=>selected.has(p.id)),on=>{for(const p of rows){if(!on)selected.delete(p.id);else if(selected.size<90)selected.add(p.id)}draw()});
+    const label=el('label',undefined,'check');label.append(all,selected.size?selected.size+' selected':rows.length+' products');bar.replaceChildren(label);
+    if(!selected.size)return;
+    const button=(text,action,cls='btn')=>{const b=btn(text,()=>many(b,action),cls);return b};
+    const move=pick('Move to',[['','Choose…'],...COLLECTIONS.map(k=>[k,name(k)])],'',async v=>{if(!v||!await ask({title:'Move '+selected.size+' products?',text:'Move them to '+name(v)+'.'}))return draw();if(await act(null,()=>api('admin/move',{ids:[...selected],collection:v}),'Moved')){selected.clear();render()}});
+    bar.append(button('Hide','archive-selected'),button('Restore','restore-selected'),move,button('Delete','remove-selected','btn red'),btn('Clear',()=>{selected.clear();draw()},'link'));
+  }
+  function draw(){
+    const rows=catalogRows();bulkbar(rows);
+    if(!rows.length)return body.replaceChildren(empty('No products match these filters.'));
+    const mark=p=>tick('Select '+p.name,selected.has(p.id),on=>select90(p.id,on));
+    const status=p=>box('row tight',badge(p.active?'live':'hidden'),sample(p)?badge('sample'):null,!units(p)?badge('sold out','cancelled'):isLow(p)?badge('low','unpaid'):null);
+    if(view==='table')body.replaceChildren(table(['','Product','Collection','Price','Stock','Status','Actions'],rows.map(p=>[mark(p),box('cell',garment(p),el('strong',p.name)),name(p.collection),money(p.price),units(p),status(p),rowActions(p)])));
+    else body.replaceChildren(box('grid',...rows.map(p=>{const art=btn('',()=>productDrawer(p),'art');art.style.setProperty('--c',p.color);art.append(garment(p));art.setAttribute('aria-label','Edit '+p.name);const c=box('product'+(p.active?'':' off'),art,mark(p),el('strong',p.name),el('small',name(p.collection)+' · '+money(p.price)+' · '+units(p)+' units'),status(p),rowActions(p));return c})));
+  }
+  const set=k=>v=>{cat[k]=v;draw()};
+  const views=box('seg',...['grid','table'].map(v=>{const b=btn(v==='grid'?'Grid':'Table',()=>{view=v;remember('ff-admin-view',v);[...views.children].forEach(c=>c.setAttribute('aria-pressed',String(c===b)));draw()});b.setAttribute('aria-pressed',String(view===v));return b}));
+  const every=async(action,title,phrase)=>{if(!await ask({title,text:'Applies to all '+state.products.length+' products. Ordered items are always retained.',phrase,danger:!!phrase}))return;act(null,()=>bulk(action,undefined,{confirmation:phrase,count:state.products.length}),'Catalog updated')};
+  const whole=el('details');whole.append(el('summary','Whole-catalog actions'),box('row',btn('Restore all',()=>every('restore-all','Make every hidden product visible?'),'btn'),btn('Hide all',()=>every('archive-all','Hide the entire catalog?','ARCHIVE ALL'),'btn'),btn('Delete all',()=>every('remove-all','Delete the entire catalog?','DELETE ALL'),'btn red')));
+  root.append(box('row end',btn('Export CSV',()=>exportCSV('catalog.csv',[['ID','Name','Collection','Price','Currency','Stock','Visibility'],...catalogRows().map(p=>[p.id,p.name,p.collection,p.price/100,settings.currency,JSON.stringify(p.stock),p.active?'Visible':'Hidden'])]),'btn'),btn('+ Add product',()=>productDrawer(),'btn solid')),
+    card(null,box('toolbar',search('Search products',cat.q,set('q')),pick('Show',[['all','Everything'],['live','Visible'],['hidden','Hidden'],['real','Without samples'],['samples','Samples only'],['low','Low stock'],['sold','Sold out']],cat.show,set('show')),pick('Collection',[['all','All'],...COLLECTIONS.map(k=>[k,name(k)])],cat.collection,set('collection')),pick('Sort',[['order','Store order'],['name','Name'],['price','Price'],['stock','Lowest stock']],cat.sort,set('sort')),views),bar,body),whole);
+  draw();
+}
+
+function drawer(title,...kids){const close=btn('×',()=>ed.requestClose?ed.requestClose():ed.close(),'close');close.setAttribute('aria-label','Close');ed.guard=null;eb.replaceChildren(box('drawer-head',el('h2',title),close),...kids.filter(Boolean));if(!ed.open)ed.showModal();ed.scrollTop=0;return close}
+ed.addEventListener('cancel',e=>{if(ed.guard){e.preventDefault();ed.guard()}});
+ed.addEventListener('close',()=>{ed.guard=null;eb.replaceChildren()});
+
+function productDrawer(p,copy){
+  const o=p||copy||{name:'',collection:'seasonal',description:'',price:0,color:'#89908a',kind:'hood',stock:{S:0,M:0,L:0,XL:0},image:'',pair_image:'',images:[],hotspots:[],active:1};
+  const draft={image:o.image,pair:o.pair_image||'',images:[...(o.images||[])],spots:(o.hotspots||[]).map(h=>({...h}))};let dirty=!!copy;
+  const changed=()=>dirty=true;
+  const f=el('form',undefined,'form'),[ln,n]=field('Name','text',o.name),[lc,c]=select('Collection',COLLECTIONS.map(k=>[k,name(k)]),o.collection),[lp,price]=field('Price ('+settings.currency+')','number',o.price/100),[lco,colour]=field('Colour','color',o.color),[lk,kind]=select('Garment type',[['hood','Hoodie'],['coat','Coat'],['shirt','Shirt'],['dress','Dress']],o.kind),[ld,desc]=area('Description',o.description),[la,visible]=select('Visibility',[['yes','Visible in store'],['no','Hidden']],o.active?'yes':'no');
+  n.required=true;n.maxLength=100;price.min=0;price.step='.01';price.required=true;desc.maxLength=2000;
+  const sizes=box('sizes'),sizeRow=(k='',v=0)=>{const [a,key]=field('Size','text',k),[b,qty]=field('Stock','number',v);key.maxLength=12;key.required=true;qty.min=0;qty.max=100000;qty.step=1;qty.required=true;const row=box('size-row',a,b,btn('Remove',()=>{if(sizes.children.length>1){row.remove();changed()}},'link danger'));return row};
+  sizes.append(...Object.entries(o.stock).map(([k,v])=>sizeRow(k,v)));
+  const spotSource=()=>({name:n.value||'Product',image:draft.image,color:colour.value,kind:kind.value});
+  const spots=hotspotEditor(draft.spots,spotSource,changed);
+  const main=box('shots'),gallery=box('shots'),pair=box('shots');
+  const picker=(label,multiple,handle)=>{const l=el('label',label,'drop'),i=el('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';i.multiple=multiple;const take=async files=>{for(const file of files)await handle(file)};i.onchange=async()=>{await take([...i.files]);i.value=''};l.ondragover=e=>e.preventDefault();l.ondrop=e=>{e.preventDefault();take([...e.dataTransfer.files].slice(0,multiple?8:1))};l.append(i);return l};
+  const reedit=async(src,options)=>{try{const blob=await(await fetch(src)).blob();return await openImageStudio(blob,options)}catch{toast('Could not open that image.');return null}};
+  const shot=(src,...actions)=>{const img=el('img');img.src=src;img.alt='';return box('shot',img,box('row tight',...actions))};
+  function images(){
+    changed();
+    main.replaceChildren(draft.image?shot(draft.image,btn('Crop / edit',async()=>{const x=await reedit(draft.image,{title:'Edit product photo'});if(x){draft.image=x;images()}},'link'),btn('Remove',()=>{draft.image='';images()},'link danger')):el('p','No photo. The store draws an illustration in the chosen colour.','muted'));
+    gallery.replaceChildren(...draft.images.map((src,i)=>{const move=d=>{const j=i+d;if(j<0||j>=draft.images.length)return;[draft.images[i],draft.images[j]]=[draft.images[j],draft.images[i]];images()};return shot(src,btn('←',()=>move(-1),'link'),btn('→',()=>move(1),'link'),btn('Make main',()=>{const old=draft.image;draft.image=src;if(old)draft.images[i]=old;else draft.images.splice(i,1);images()},'link'),btn('Crop',async()=>{const x=await reedit(src,{title:'Edit gallery photo'});if(x){draft.images[i]=x;images()}},'link'),btn('Remove',()=>{draft.images.splice(i,1);images()},'link danger'))}));
+    pair.replaceChildren(...(draft.pair?[shot(draft.pair,btn('Crop / edit',async()=>{const x=await reedit(draft.pair,{title:'Edit paired photo'});if(x){draft.pair=x;images()}},'link'),btn('Remove',()=>{draft.pair='';images()},'link danger'))]:[]));
+    spots.redraw();
+  }
+  const part=(title,...kids)=>{const s=el('fieldset');s.append(el('legend',title),...kids.filter(Boolean));return s};
+  const save=el('button','Save product','btn solid');save.type='submit';
+  const footer=box('row sticky',save);
+  if(p){const hide=btn(p.active?'Hide':'Restore',async()=>{if(await toggle(p,hide))ed.close()},'btn');footer.append(btn('Duplicate',()=>duplicate(p),'btn'),hide,btn('Delete',async()=>{if(await remove(p))ed.close()},'btn red'))}
+  f.append(
+    part('Details',ln,box('two',lc,lp),box('two',lk,lco),ld,la),
+    part('Sizes and stock',sizes,btn('+ Add size',()=>{if(sizes.children.length<12){sizes.append(sizeRow());changed()}},'link')),
+    part('Main photo',main,picker('Drop a photo or choose a file',false,async file=>{const x=await openImageStudio(file,{title:'Product photo',remove:true,fit:true});if(x){draft.image=x;images()}})),
+    state.extras?part('Gallery (up to 8)',gallery,picker('Add more photos',true,async file=>{if(draft.images.length>=8)return toast('Gallery is full.');const x=await openImageStudio(file,{title:'Gallery photo'});if(x){draft.images.push(x);images()}})):null,
+    part('Paired model photograph',el('p','Optional licensed photo of two models wearing the piece, used by Seasonal Studies.','muted'),pair,picker('Choose paired photo',false,async file=>{const x=await openImageStudio(file,{title:'Paired model photograph'});if(x){draft.pair=x;images()}})),
+    state.extras?part('Lookbook hotspots',el('p','Shown when this product is in '+name('lookbook')+'.','muted'),spots):null,
+    footer);
+  f.addEventListener('input',changed);
+  kind.onchange=colour.onchange=()=>spots.redraw();
+  f.onsubmit=async e=>{
+    e.preventDefault();const stock={};
+    for(const row of sizes.children){const [k,v]=row.querySelectorAll('input'),key=k.value.trim();if(Object.hasOwn(stock,key))return toast('Each size must be unique.');stock[key]=Number(v.value)}
+    const data={id:p?.id,version:p?.version,name:n.value,collection:c.value,price:Math.round(Number(price.value)*100),color:colour.value,kind:kind.value,description:desc.value,stock,image:draft.image,pair_image:draft.pair,active:visible.value==='yes'};
+    if(state.extras)Object.assign(data,{images:draft.images,hotspots:draft.spots});
+    if(await act(save,()=>api('admin/product',data),'Product saved'))ed.close();
+  };
+  const close=drawer(p?'Edit product':copy?'Duplicate product':'Add product',p&&sample(p)?el('p','Sample piece: shoppers can see it but cannot order it.','notice'):null,f);
+  const leave=async()=>{if(!dirty||await ask({title:'Discard changes?',text:'Your edits to this product have not been saved.',ok:'Discard',danger:true}))ed.close()};
+  ed.guard=leave;close.onclick=leave;images();dirty=!!copy;
+}
+
+function collections(){
+  root.append(el('p','Each collection feeds one section of the storefront, so there are four. Rename them here, and drag or use the arrows to set the order shoppers see.','muted'));
+  for(const k of COLLECTIONS){
+    let items=state.products.filter(p=>p.collection===k),from=null;
+    const list=el('ol',undefined,'order-list'),saveOrder=btn('Save order',()=>act(saveOrder,()=>api('admin/reorder',{ids:items.map(p=>p.id)}),'Order saved'),'btn solid');saveOrder.disabled=true;
+    const move=(i,j)=>{if(j<0||j>=items.length||i===j)return;items.splice(j,0,...items.splice(i,1));saveOrder.disabled=!state.extras;draw()};
+    function draw(){list.replaceChildren(...items.map((p,i)=>{const up=btn('↑',()=>move(i,i-1),'btn'),down=btn('↓',()=>move(i,i+1),'btn');up.disabled=!i;down.disabled=i===items.length-1;up.setAttribute('aria-label','Move '+p.name+' up');down.setAttribute('aria-label','Move '+p.name+' down');const li=el('li');li.draggable=true;li.ondragstart=e=>{from=i;e.dataTransfer.setData('text/plain',p.id)};li.ondragover=e=>e.preventDefault();li.ondrop=e=>{e.preventDefault();if(from!==null)move(from,i);from=null};li.append(el('span','⋮⋮','grip'),garment(p),box('grow',el('strong',p.name),el('small',(p.active?'Visible':'Hidden')+(sample(p)?' · Sample':''))),up,down,btn('Edit',()=>productDrawer(p),'link'));return li}))}
+    draw();
+    const f=el('form',undefined,'row'),[l,i]=field('Collection name','text',settings[k]),rename=el('button','Rename','btn');rename.type='submit';i.required=true;i.maxLength=100;f.append(l,rename);f.onsubmit=e=>{e.preventDefault();act(rename,()=>api('admin/settings',{[k]:i.value}),'Collection renamed')};
+    root.append(card(name(k),f,items.length?list:empty('No products in this collection.'),items.length?saveOrder:null));
+  }
+}
+
+let stockFilter='all',stockQuery='';
+function inventory(){
+  const body=el('div');
+  const draw=()=>{
+    const rows=state.products.filter(p=>p.name.toLowerCase().includes(stockQuery.toLowerCase())&&({all:true,low:isLow(p),sold:!units(p)}[stockFilter]));
+    body.replaceChildren(table(['Product','Stock by size','Total',''],rows.map(p=>{
+      const inputs={},total=el('strong',units(p)),save=btn('Save',()=>{
+        const stock=Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,Number(i.value)]));
+        if(Object.values(inputs).some(i=>i.value===''||!i.checkValidity()))return toast('Stock must be a whole number, 0 or more.');
+        // images and hotspots are omitted so the server leaves them unchanged
+        act(save,()=>api('admin/product',{id:p.id,version:p.version,name:p.name,collection:p.collection,price:p.price,color:p.color,kind:p.kind,description:p.description,stock,image:p.image,pair_image:p.pair_image,active:!!p.active}),'Stock updated')},'btn solid');
+      save.disabled=true;
+      const fields=box('row tight',...Object.entries(p.stock).map(([k,v])=>{const [l,i]=field(k,'number',v);i.min=0;i.max=100000;i.step=1;l.className='qty'+(v<=LOW?' warn':'');i.oninput=()=>{save.disabled=false;total.textContent=sum(Object.values(inputs),x=>Number(x.value)||0)};inputs[k]=i;return l}));
+      return [box('cell',garment(p),box('grow',el('strong',p.name),el('small',(sample(p)?'Sample · ':'')+(p.active?'Visible':'Hidden')))),fields,total,save];
+    }),'No products match.'));
+  };
+  root.append(card(null,box('toolbar',search('Search products',stockQuery,v=>{stockQuery=v;draw()}),pick('Show',[['all','All stock'],['low','Low (3 or fewer)'],['sold','Sold out']],stockFilter,v=>{stockFilter=v;draw()})),el('small','Saving one row reloads the list, so save each row before editing the next.','muted'),body));draw();
+}
+
+function samples(){
+  const list=state.products.filter(sample),shown=list.filter(p=>p.active).length;
+  const run=async(b,action,title,text)=>{if(await ask({title,text}))act(b,()=>bulk(action),r=>r.changed+' sample pieces updated')};
+  const show=btn('Show all samples',()=>run(show,'show-samples','Show all samples?','They appear in the store but cannot be ordered.'),'btn'),hide=btn('Hide all samples',()=>run(hide,'hide-samples','Hide all samples?','Shoppers will see only your own products.'),'btn solid');
+  const wipe=btn('Delete all samples',async()=>{if(!await ask({title:'Delete '+list.length+' sample pieces?',text:'This is permanent.',ok:'Delete',phrase:'DELETE',danger:true}))return;act(wipe,async()=>{for(let i=0;i<list.length;i+=90)await bulk('remove-selected',list.slice(i,i+90).map(p=>p.id),{confirmation:'DELETE'})},'Samples removed')},'btn red');
+  for(const b of [show,hide,wipe])b.disabled=!list.length;
+  root.append(card('Sample pieces',el('p',list.length?shown+' visible · '+(list.length-shown)+' hidden. These actions never touch your own products.':'This store has no sample pieces.','muted'),box('row',show,hide,wipe)),
+    card(null,table(['Piece','Collection','Status','Actions'],list.map(p=>[box('cell',garment(p),el('strong',p.name)),name(p.collection),badge(p.active?'live':'hidden'),rowActions(p)]),'No sample pieces.')));
+}
+
+function branding(){
+  let logo=settings.logo;const preview=box('logo-preview'),paint=()=>{if(!logo)return preview.replaceChildren(el('strong',settings.brand));const i=el('img');i.src=logo;i.alt='Logo';preview.replaceChildren(i)};paint();
+  const file=el('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';
+  file.onchange=async()=>{const x=file.files[0]&&await openImageStudio(file.files[0],{title:'Store logo'});file.value='';if(x){logo=x;paint();saveLogo.disabled=false}};
+  const saveLogo=btn('Save logo',()=>act(saveLogo,()=>api('admin/settings',{logo}),'Logo saved'),'btn solid');saveLogo.disabled=true;
+  const label=el('label','Upload logo');label.append(file);
+  const locked=state.sales.length>0;
+  root.append(card('Logo',preview,label,box('row',saveLogo,btn('Use the brand name instead',()=>{logo='';paint();saveLogo.disabled=false},'link'))),
+    settingsForm('Identity',[['brand','Brand name'],['accent','Accent colour','color'],...(locked?[]:[['currency','Currency (locked after the first order)','select',['INR','USD','EUR','GBP'].map(x=>[x,x])]])],locked?'Currency is '+settings.currency+' and is locked because orders exist.':null),
+    settingsForm('Storefront wording',[['tagline','Headline'],['intro','Introduction','area'],['hero_kicker','Line above the headline'],['hero_cta','Main button label'],['ticker','Scrolling banner text'],['closing_title','Closing headline'],['footer_note','Footer note']],'Leave a field after the introduction empty to keep the built-in wording.'));
+}
+function support(){
+  root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. The store has no ticket inbox, so customers contact you directly.'),
+    settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']]));
+}
+const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,samples,branding,support};
+
+$('#collapse').onclick=()=>remember('ff-admin-mini',document.body.classList.toggle('mini')?'1':'0');
+$('#menu').onclick=()=>document.body.classList.add('menu-open');
+$('#scrim').onclick=()=>document.body.classList.remove('menu-open');
+$('#reload').onclick=e=>act(e.currentTarget,async()=>{},'Up to date');
+$('#logout').onclick=async()=>{try{session=await api('logout',{});signIn()}catch(e){toast(e.message)}};
+(async()=>{try{skeleton();session=await api('session');if(session.role==='admin')await enter();else signIn()}catch(e){root.replaceChildren(el('p',e.message),btn('Retry',()=>location.reload(),'btn'));toast(e.message)}})();

@@ -87,7 +87,7 @@ function preview(p){
   const list=group('rail'),i=list.findIndex(x=>x.id===p.id),body=open(p.name),[kicker,title]=body.children,demo=p.id.startsWith('demo-');
   modal.classList.add('rail-preview');kicker.textContent=(settings.rail||'The Rail')+' / '+(i+1)+' of '+list.length;
   const art=el('div',undefined,'rv-art'),info=el('div',undefined,'rv-info'),img=garment(p),sizes=el('div',undefined,'quick-sizes');
-  art.style.setProperty('--c',p.color);img.draggable=false;art.append(img);
+  art.style.setProperty('--c',p.color);img.draggable=false;art.append(img);galleryStrip(p,art);
   if(!reduced){
     art.onpointermove=e=>{const r=art.getBoundingClientRect();img.style.transform=`perspective(900px) rotateY(${((e.clientX-r.left)/r.width-.5)*34}deg) rotateX(${((e.clientY-r.top)/r.height-.5)*-14}deg) scale(1.04)`};
     art.onpointerleave=()=>img.style.transform='';

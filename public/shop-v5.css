@@ -73,3 +73,9 @@ dialog.qv-open{width:min(920px,calc(100vw - 28px));animation:qvPop .45s cubic-be
 @media(max-width:760px){.shop-bar{flex-wrap:wrap}.shop-search{flex:1 0 100%}.shop-sort{flex:1}.shop-filter-toggle{display:inline-flex}.shop-panel{display:none;flex-direction:column;align-items:flex-start}.shop-panel.open{display:flex}.shop-meta{flex-direction:column;align-items:flex-start}#activeTags{justify-content:flex-start}.qv{grid-template-columns:1fr;gap:18px}.qv-art{aspect-ratio:1/1}.psub{flex-direction:column;gap:2px}.psizes{text-align:left}.pquick{display:none}}
 @media(hover:none){.pquick{display:none}}
 @media(prefers-reduced-motion:reduce){.pcard.rv{opacity:1;translate:none}.pcard,.pcard *,dialog.qv-open,.qv-art,.qv-info,.save.pop{animation:none!important;transition:none!important}.pcard:hover .product-art{transform:none}}
+
+.has-gallery{position:relative}
+.has-gallery .gallery-strip{position:absolute;left:10px;top:10px;z-index:3;display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 70px);overflow:auto}
+.gallery-strip button{flex:none;width:46px;height:58px;padding:2px;background:#fffd;border:1px solid transparent}
+.gallery-strip button[aria-pressed=true]{border-color:#222}
+.has-gallery .gallery-strip img{position:static!important;inset:auto!important;width:100%!important;height:100%!important;object-fit:contain;filter:none!important;animation:none!important;transform:none!important}

@@ -37,7 +37,7 @@ function roll(n){
 
 function quickView(p){
   const b=open(p.name),art=el('div',undefined,'detail-art'),sizes=el('div',undefined,'quick-sizes'),demo=p.id.startsWith('demo-');
-  art.style.setProperty('--product-color',p.color);art.append(garment(p));
+  art.style.setProperty('--product-color',p.color);art.append(garment(p));galleryStrip(p,art);
   let size=Object.keys(p.stock).find(k=>p.stock[k]>0);
   for(const [k,v] of Object.entries(p.stock)){
     const s=btn(k,()=>{size=k;[...sizes.children].forEach(c=>c.setAttribute('aria-pressed',String(c===s)))},'chip');
@@ -66,16 +66,18 @@ function slide(p){
   s.style.setProperty('--product-color',p.color);img.draggable=false;
   if(p.image)img.addEventListener('load',()=>fig.style.setProperty('--ar',img.naturalWidth/img.naturalHeight));
   const at=SPOTS[p.image?'photo':p.kind]||SPOTS.photo,sizes=Object.keys(p.stock).filter(k=>p.stock[k]>0);
-  fig.append(img,
-    hotspot(at[0],0,p.name,money(p.price),btn('Quick view',()=>quickView(p),'plain')),
+  const view3=()=>btn('Quick view',()=>quickView(p),'plain');
+  // Positions set in the admin replace the garment-type defaults.
+  fig.append(img,...(p.hotspots?.length?p.hotspots.map((h,i)=>hotspot([h.x,h.y],i,h.title||p.name,h.text||money(p.price),i?undefined:view3())):[
+    hotspot(at[0],0,p.name,money(p.price),view3()),
     hotspot(at[1],1,'The details',p.description||'Part of the current edit.'),
-    hotspot(at[2],2,'Sizes',sizes.length?sizes.join(' · '):'Currently sold out'));
+    hotspot(at[2],2,'Sizes',sizes.length?sizes.join(' · '):'Currently sold out')]));
   zoom.append(fig);s.append(zoom);return s;
 }
 
 window.showLook=function(){
   const list=group('lookbook'),i=look%Math.max(1,list.length),p=list[i];
-  const key=p?[p.id,p.image,p.color,p.kind,p.name,p.description,p.price,JSON.stringify(p.stock)].join('|'):'';
+  const key=p?[p.id,p.image,p.color,p.kind,p.name,p.description,p.price,JSON.stringify([p.stock,p.hotspots])].join('|'):'';
   if(list.length>1&&i!==shownIndex)dir=(i-shownIndex+list.length)%list.length<=list.length/2?1:-1;
   const old=view.querySelector(':scope>.look-slide:not(.leaving)'),changed=key!==shownKey;
   shownKey=key;shownIndex=i;setZoom(false);
