@@ -48,3 +48,21 @@
 .store dialog.rail-preview,.rv-art img{animation:none}
 #rail .rp-garment,.rv-art img{transition:none}
 }
+
+
+/* V1 Maison Verrel: warm gallery, curved gold rack, overlapping flowing garments. */
+#rail{background:#faf7f2}
+#rail .rail-stage{height:540px;background:radial-gradient(ellipse at 50% 38%,#fffdf9,#e9dfd0 100%);box-shadow:none;perspective:none}
+#rail .rail-stage:after,#rail .rail-floor,#rail .rail-line{display:none}
+#rail .rail-background{color:#9a816c0c;top:43%;font-size:clamp(60px,12vw,170px)}
+#rail .classic-rail-curve{position:absolute;left:0;top:45px;width:100%;height:100px;z-index:2;pointer-events:none;overflow:visible;filter:drop-shadow(0 2px 1px #6d543a38)}
+#rail #railTrack .rp{top:45px;height:calc(var(--w)*1.85 + 45px);transform-origin:50% 5px;color:#302a25}
+#rail .rp-hanger{top:0;filter:drop-shadow(0 2px 2px #614b3526)}
+#rail .rp-shade{display:none}
+#rail .rp-garment{filter:drop-shadow(0 9px 7px #392a1d26);transition:scale .3s,filter .3s;transform-origin:50% 0}
+#rail .rp:hover .rp-garment,#rail .rp:focus-visible .rp-garment{translate:0;scale:1.08;filter:drop-shadow(0 12px 10px #392a1d38)}
+#rail #railTrack .rp:hover{z-index:4}
+#rail .rp-tag{bottom:0;text-shadow:none;background:#faf7f2d9;padding:5px}
+#rail .rp-tag small{color:#766b60}
+#rail .rail-stage .empty{color:#302a25}
+@media(max-width:760px){#rail .rail-stage{height:390px}#rail .classic-rail-curve{height:57.142857px;top:45px}#rail #railTrack .rp{height:calc(var(--w)*1.85 + 34px)}}
