@@ -211,6 +211,9 @@ function productDrawer(p,copy){
   const spotSource=()=>({name:n.value||'Product',image:draft.image,color:colour.value,kind:kind.value});
   const spots=hotspotEditor(draft.spots,spotSource,changed);
   const main=box('shots'),gallery=box('shots');
+  const rackCutout=box('shots');
+  const rackPicker=el('label','Upload transparent rack cutout (PNG or WebP)','drop'),rackFile=el('input');rackFile.type='file';rackFile.accept='image/png,image/webp';rackPicker.append(rackFile);rackFile.onchange=async()=>{const file=rackFile.files?.[0];rackFile.value='';if(!file)return;if(!['image/png','image/webp'].includes(file.type))return toast('Choose a transparent PNG or WebP.');try{const bitmap=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=Math.min(bitmap.width,256);canvas.height=Math.min(bitmap.height,256);const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;let transparent=false;for(let i=3;i<pixels.length;i+=4)if(pixels[i]<245){transparent=true;break}if(!transparent)return toast('This image has no transparent pixels. Prepare a cutout with transparency first.');draft.pair=await uploadBlob(file);changed();rackCutout.replaceChildren(shot(draft.pair,btn('Remove cutout',()=>{draft.pair='';changed();rackCutout.replaceChildren(rackPicker)},'link danger')))}catch(e){toast(e.message||'Could not upload rack cutout.')}};
+  if(draft.pair)rackCutout.append(shot(draft.pair,btn('Remove cutout',()=>{draft.pair='';changed();rackCutout.replaceChildren(rackPicker)},'link danger')));else rackCutout.append(rackPicker);
   const picker=(label,multiple,handle)=>{const l=el('label',label,'drop'),i=el('input');i.type='file';i.accept='image/png,image/jpeg,image/webp';i.multiple=multiple;const take=async files=>{for(const file of files)await handle(file)};i.onchange=async()=>{await take([...i.files]);i.value=''};l.ondragover=e=>e.preventDefault();l.ondrop=e=>{e.preventDefault();take([...e.dataTransfer.files].slice(0,multiple?8:1))};l.append(i);return l};
   const reedit=async(src,options)=>{try{const blob=await(await fetch(src)).blob();return await openImageStudio(blob,options)}catch{toast('Could not open that image.');return null}};
   const shot=(src,...actions)=>{const img=el('img');img.src=src;img.alt='';return box('shot',img,box('row tight',...actions))};
@@ -228,6 +231,7 @@ function productDrawer(p,copy){
     part('Details',ln,box('two',lc,lp),box('two',lk,lco),ld,la),
     part('Sizes and stock',sizes,btn('+ Add size',()=>{if(sizes.children.length<12){sizes.append(sizeRow());changed()}},'link')),
     part('Main photo',main,picker('Drop a photo or choose a file',false,async file=>{const x=await openImageStudio(file,{title:'Product photo',remove:true,fit:true});if(x){draft.image=x;images()}})),
+    part('Rack garment cutout (optional)',el('p','Use a manually prepared transparent garment image. Your original product photo stays unchanged. Busy backgrounds are not removed automatically.','muted'),rackCutout),
     state.extras?part('Gallery (up to 8)',gallery,picker('Add more photos',true,async file=>{if(draft.images.length>=8)return toast('Gallery is full.');const x=await openImageStudio(file,{title:'Gallery photo'});if(x){draft.images.push(x);images()}})):null,
     state.extras?part('Lookbook hotspots',el('p','Shown when this product is in '+name('lookbook')+'.','muted'),spots):null,
     footer);

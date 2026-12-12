@@ -95,3 +95,47 @@
 
 #rail.classic-rail .rp-hanger{height:auto;z-index:2}#rail.classic-rail .rp-garment{mix-blend-mode:multiply}#rail.classic-rail .rp-tag{z-index:4;top:28px;transform:translateX(-20%)}#rail.classic-rail .rail-stage{top:28%;bottom:12%}#rail.classic-rail .rp-photo .rp-garment{top:calc(var(--w)*.29);height:calc(var(--w)*1.76)}#rail.classic-rail .rp-cloth{z-index:3}#rail.classic-rail .rp:hover{z-index:7}
 @media(max-width:750px){#rail.classic-rail .rail-stage{top:30%}#rail.classic-rail .rp-photo .rp-garment{height:calc(var(--w)*1.85)}}
+@media(max-width:750px){#rail.classic-rail .classic-rail-title{margin:155px 15px 0}}
+
+/* Material and lighting refinement for the FORM FOUR rack. */
+#rail.classic-rail .rail-stage{top:23%;bottom:11%;background:radial-gradient(ellipse at 50% 48%,#fffdf9 0%,#f4eee5 56%,#e4d8c8 100%);}
+#rail.classic-rail .classic-rail-curve{filter:drop-shadow(0 3px 2px #5c462944) drop-shadow(0 1px 0 #fff9);}
+#rail.classic-rail .rp-hanger{filter:drop-shadow(0 7px 5px #3c2c1d40);}
+#rail.classic-rail .rp-garment{filter:drop-shadow(7px 11px 9px #473a302e);mix-blend-mode:normal;}
+#rail.classic-rail .rp-photo .rp-garment{object-fit:contain;filter:drop-shadow(8px 13px 11px #382d2545);}
+#rail.classic-rail .rp-tag{border:1px solid #e6dece;background:#fbf8f1ed;box-shadow:0 5px 15px #453a2b20;}
+@media(max-width:750px){#rail.classic-rail .rail-stage{top:31%;bottom:14%;}}
+/* Section 04: gallery-scale atelier, with image led garments and a deep lit rail. */
+#rail.classic-rail{isolation:isolate;background:linear-gradient(180deg,#f7f4ee 0 23%,#e9e2d7 23% 77%,#f7f4ee 77%);overflow:hidden}
+#rail.classic-rail:before{content:"";position:absolute;inset:22% 0 15%;z-index:-1;background:radial-gradient(ellipse at 50% 42%,#fffdf8 0,#eee7dc 46%,#d8caba 100%)}
+#rail.classic-rail .classic-rail-title{margin-top:65px;font-family:Georgia,serif;font-weight:400;letter-spacing:-.055em;font-size:clamp(42px,6vw,86px)}
+#rail.classic-rail .rail-stage{top:24%;bottom:13%;perspective:1100px;transform-style:preserve-3d}
+#rail.classic-rail .classic-rail-curve{top:4%;height:145px;filter:drop-shadow(0 7px 5px #49331f55)}
+#rail.classic-rail .rp{filter:drop-shadow(0 20px 18px #4838242e);transition:filter .35s,scale .5s cubic-bezier(.2,.8,.2,1)}
+#rail.classic-rail .rp:hover,#rail.classic-rail .rp:focus-visible{filter:drop-shadow(0 30px 24px #34271e55);scale:1.08}
+#rail.classic-rail .rp-cloth{transform-origin:50% 26px;filter:drop-shadow(0 12px 10px #34271e25)}
+#rail.classic-rail .rp-garment{top:calc(var(--w)*.27);height:calc(var(--w)*1.62);filter:drop-shadow(5px 16px 12px #33281e42);transition:transform .55s cubic-bezier(.2,.8,.2,1),filter .4s}
+#rail.classic-rail .rp-photo .rp-garment{top:calc(var(--w)*.28);height:calc(var(--w)*1.7);object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(8px 17px 13px #34271e45)}
+#rail.classic-rail .rp-tag{top:22px;padding:7px 10px;border:1px solid #fff9;border-radius:2px;background:#faf7f0ed;box-shadow:0 8px 20px #36291d25;backdrop-filter:blur(8px)}
+#rail.classic-rail .rp-tag small{font:600 11px/1.1 Arial,sans-serif;letter-spacing:.03em}
+#rail.classic-rail .rail-tools{padding:10px 14px;border:1px solid #cfc2b2;background:#faf8f3e8;box-shadow:0 8px 26px #33281b12;backdrop-filter:blur(12px)}
+#rail.classic-rail .rail-tools button{border-radius:2px;background:#292521;color:#fff;border:0;padding:9px 14px}
+#rail.classic-rail .rail-footer progress{height:3px;border-radius:2px}
+@media(max-width:750px){#rail.classic-rail{min-height:690px}#rail.classic-rail .classic-rail-title{margin-top:145px;font-size:45px}#rail.classic-rail .rail-stage{top:34%;bottom:16%;perspective:750px}#rail.classic-rail .classic-rail-curve{top:2%;height:90px}#rail.classic-rail .rp{--w:155px}#rail.classic-rail .rp-tag{top:14px;padding:5px 7px}#rail.classic-rail .rail-tools{top:48px}}
+@media(prefers-reduced-motion:reduce){#rail.classic-rail .rp,#rail.classic-rail .rp-garment{transition:none}}
+/* Immersive atelier: broad lens, visible stage, perspective hanger spacing. */
+#rail.classic-rail{height:900px;min-height:900px;background:#eee9df;overflow:hidden}
+#rail.classic-rail:before{inset:0;z-index:-1;background:linear-gradient(180deg,#f6f3ed 0 27%,transparent 27% 75%,#f8f5ef 75%),radial-gradient(ellipse at 50% 53%,#fffdf8,#e8dfd2 70%,#d4c6b4)}
+#rail.classic-rail .classic-rail-title{margin:64px 330px 0 4vw;text-align:left;font:400 clamp(40px,5vw,72px)/.98 Georgia,serif;max-width:700px}
+#rail.classic-rail .classic-rail-title{max-width:620px;font-size:clamp(40px,4.4vw,62px)}
+#rail.classic-rail .classic-rail-title{margin-top:104px}
+#rail.classic-rail .rail-tools{top:36px;right:4vw;width:250px;border:0;background:#fffaf2dc}
+#rail.classic-rail .rail-stage{top:29%;bottom:13%;perspective:1400px;overflow:hidden}
+#rail.classic-rail .classic-rail-curve{top:0;height:170px}
+#rail.classic-rail #railTrack .rp{height:calc(var(--w)*2.05);transform-style:preserve-3d}
+#rail.classic-rail .rp-cloth{transform-origin:50% 36px;filter:drop-shadow(0 22px 14px #38291e40)}
+#rail.classic-rail .rp-hanger{filter:drop-shadow(0 8px 4px #38291e50)}
+#rail.classic-rail .rp-photo .rp-garment{top:calc(var(--w)*.25);height:calc(var(--w)*1.78);width:100%;object-fit:contain;mix-blend-mode:multiply;filter:drop-shadow(0 20px 16px #31241a55)}
+#rail.classic-rail .rp-tag{top:42px;left:50%;transform:translateX(-50%);min-width:max-content}
+#rail.classic-rail .rail-footer{padding:12px 16px;left:4vw;right:4vw;bottom:18px;border-top:1px solid #cfc2b2}
+@media(max-width:750px){#rail.classic-rail{height:820px;min-height:820px}#rail.classic-rail .classic-rail-title{margin:210px 20px 0;font-size:42px;max-width:300px}#rail.classic-rail .rail-tools{top:44px;left:auto;right:14px;width:190px;padding:8px}#rail.classic-rail .rail-stage{top:45%;bottom:14%;perspective:900px}#rail.classic-rail .classic-rail-curve{height:100px}#rail.classic-rail .rp-photo .rp-garment{height:calc(var(--w)*1.8)}}
