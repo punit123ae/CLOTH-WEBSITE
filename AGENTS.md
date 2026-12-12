@@ -33,3 +33,18 @@
 ## Design documentation
 - For visual work, read DESIGN.md and MOTION.md when relevant. Treat their current-state sections as observations and proposed directions as optional, never as feature authorization.
 
+
+## Windows development environment and workflow
+- This workspace runs on Windows. Use `npm.cmd` and `npx.cmd` for npm tooling; do not change PowerShell execution policy or use policy-bypass flags.
+- Verified toolchain: Node.js 26.15.0, Python 3.12.0, npm/npx 11.21.3, standalone FFmpeg 9.1, GitHub CLI installed and authenticated. Recheck current versions and authentication locally when needed; never print tokens or credential-store contents.
+- Global Playwright CLI is `C:\Users\Admin\AppData\Roaming\npm\playwright-cli.cmd` (verified 0.1.26). Global npm modules are under `C:\Users\Admin\AppData\Roaming\npm\node_modules`; Playwright browsers are under `C:\Users\Admin\AppData\Local\ms-playwright`. Set `PLAYWRIGHT_BROWSERS_PATH` to that browser directory when required. Prefer the existing global install; do not reinstall tools just because the project has no local Playwright package.
+- Awwwards MCP and Context7 MCP have been verified available. Use Awwwards for design-reference research when relevant and Context7 for current documentation on libraries, frameworks, SDKs, APIs, CLIs and cloud services. Tool connectivity and results can change; report unavailable tools or empty results instead of inventing research.
+
+## Synchronization, approvals, and verification
+- At the start of every development task, inspect `git status --short`, branch, recent commits, unmerged index entries and relevant diffs. Preserve all existing work, including untracked artifacts. Never use reset, clean, forced checkout, force-push, or discard user changes.
+- Before editing, check whether the current branch is safely synchronized with its intended remote base. Prefer read-only `git ls-remote` first. Fetch only when needed and only with narrowly scoped network approval. Fast-forward only when the worktree is clean and histories are not divergent; if local work, divergence or conflicts exist, preserve the checkout and report the situation before proceeding. Never resolve existing conflicts by choosing or deleting a side without authorization.
+- Network access can be restricted by the execution sandbox (for example, DNS resolution may fail). If a required, authorized, read-only network operation is blocked, request narrowly scoped elevated approval for that command only. Never disable sandbox security, relax execution policy, or use elevation to bypass unrelated controls. Do not expose credentials in output.
+- Load the relevant installed skills for each task and follow repository/project instructions. For visual research use Awwwards MCP when available; use Context7 for relevant current technical documentation.
+- For visual changes, run the actual global Playwright CLI against the local preview at desktop 1440px and mobile 390px. Capture screenshots, inspect both images, and check relevant console/network failures before claiming visual success. If browser launch or capture fails, report the exact limitation and mark visual verification unverified.
+- Use `npm.cmd test` for the repository regression suite before committing. Run syntax and focused checks for changed areas as appropriate. Never claim completion, test success, browser success, synchronization or deployment without fresh evidence.
+- Commit only when requested or otherwise authorized. Push only when the user explicitly requests it, after tests and review; use a normal fast-forward push and never force-push. Deployment remains separate and requires explicit authorization.
