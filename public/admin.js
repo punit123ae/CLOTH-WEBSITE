@@ -7,7 +7,8 @@ const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 
 /* ---------- helpers ---------- */
 const ICONS={dashboard:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',analytics:'M4 20V10M10 20V4M16 20v-7M22 20H2',orders:'M6 7h12l1 14H5zM9 10V6a3 3 0 0 1 6 0v4',customers:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7',payments:'M2 5h20v14H2zM2 10h20M6 15h4',products:'M8 3 2 7l3 4 2-1v11h10V10l2 1 3-4-6-4a4 4 0 0 1-8 0z',collections:'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',samples:'M9 3h6M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-10V3M7 15h10',branding:'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-3s0-3 2.500-3h2c2 0 3-1 3-3 0-5-4-9-9-9zM7 12h.01M9 8h.01M15 8h.01',support:'M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4'};
-const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces'}],['Store',{branding:'Branding',support:'Legal & support'}]];
+ICONS.campaign='M3 4h18v16H3zM7 15l3-4 3 2 3-5 3 7M7 8h.01';
+const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces'}],['Store',{campaign:'Campaign Studio',branding:'Branding',support:'Legal & support'}]];
 const TITLES=Object.assign({},...NAV.map(g=>g[1]));
 function icon(k){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',ICONS[k]);s.append(p);return s}
 const sample=p=>p.id.startsWith('demo-'),units=p=>Object.values(p.stock).reduce((a,b)=>a+b,0),isLow=p=>Object.values(p.stock).some(n=>n<=LOW),name=k=>settings[k]||k;
@@ -296,11 +297,167 @@ function branding(){
     settingsForm('Identity',[['brand','Brand name'],['accent','Accent colour','color'],...(locked?[]:[['currency','Currency (locked after the first order)','select',['INR','USD','EUR','GBP'].map(x=>[x,x])]])],locked?'Currency is '+settings.currency+' and is locked because orders exist.':null),
     settingsForm('Storefront wording',[['tagline','Headline'],['intro','Introduction','area'],['hero_kicker','Line above the headline'],['hero_cta','Main button label'],['ticker','Scrolling banner text'],['closing_title','Closing headline'],['footer_note','Footer note']],'Leave a field after the introduction empty to keep the built-in wording.'));
 }
+function campaignStudio(){
+  const fallbackHero='https://images.pexels.com/photos/37233411/pexels-photo-37233411/free-photo-of-elegant-woman-posing-in-fashion-studio.jpeg?auto=compress&cs=tinysrgb&w=1200';
+  const fallbackMobile='https://images.pexels.com/photos/34460726/pexels-photo-34460726.jpeg?auto=compress&cs=tinysrgb&w=700';
+  const fallbackCategories=[
+    ['seasonal','https://images.pexels.com/photos/28593649/pexels-photo-28593649/free-photo-of-fashion-editorial-modern-style-in-studio.jpeg?auto=compress&cs=tinysrgb&w=600','David Mosquera / Pexels'],
+    ['lookbook','https://images.pexels.com/photos/13808617/pexels-photo-13808617.jpeg?auto=compress&cs=tinysrgb&w=600','Dennis Truong / Pexels'],
+    ['studio','https://images.pexels.com/photos/36976479/pexels-photo-36976479/free-photo-of-portrait-of-woman-in-fashion-studio-setting.jpeg?auto=compress&cs=tinysrgb&w=600','Oscar Steiner / Pexels'],
+    ['rail','https://images.pexels.com/photos/34460726/pexels-photo-34460726.jpeg?auto=compress&cs=tinysrgb&w=600','Alena Evseenko / Pexels']
+  ];
+  const blank={mode:'default',rightsConfirmed:false,hero:{desktopImage:'',mobileImage:'',video:'',title:'',description:'',ctaLabel:'',ctaTarget:'#shop',productId:'',focalX:53,focalY:34,mobileFocalX:54,mobileFocalY:28},categories:[]};
+  let draft=JSON.parse(JSON.stringify(state.campaign?.draft||blank));
+  draft.hero=Object.assign({},blank.hero,draft.hero||{});
+  draft.categories=COLLECTIONS.map(key=>Object.assign({collection:key,image:'',headline:'',description:'',ctaLabel:'Explore',ctaTarget:'#shop',productId:'',focalX:50,focalY:50},(draft.categories||[]).find(x=>x.collection===key)||{}));
+  draft.mode=draft.mode==='custom'?'custom':'default';
+  const rootPanel=box('campaign-studio'),left=box('campaign-controls'),right=box('campaign-preview-panel');
+  const status=el('p',state.campaign?.published?'A custom campaign is live.':'The default campaign imagery is live.','campaign-state');
+  const modeLabel=el('label','Live mode');
+  const modeSelect=el('select');
+  [['default','Default imagery'],['custom','Custom campaign']].forEach(([v,label])=>{const o=el('option',label);o.value=v;o.selected=draft.mode===v;modeSelect.append(o)});
+  modeLabel.append(modeSelect);
+  const uploadNotice=el('p','Images and videos are uploaded to private admin storage. Draft text and media remain unpublished until you publish.','muted');
+  const modeCard=card('Campaign direction',status,modeLabel,uploadNotice);
+  const previewHead=box('campaign-preview-head',el('strong','Live preview'),box('campaign-preview-switch'));
+  const previewBox=box('campaign-preview');
+  const previewMedia=box('campaign-preview-media'),previewImage=el('img'),previewVideo=el('video');
+  previewVideo.controls=true;previewVideo.muted=true;previewVideo.playsInline=true;previewVideo.preload='metadata';
+  const previewShade=box('campaign-preview-shade'),previewText=box('campaign-preview-copy'),previewKicker=el('small','FORM FOUR / CAMPAIGN'),previewTitle=el('h2'),previewDescription=el('p'),previewCta=el('span','Discover the collection ↗','campaign-preview-cta');
+  previewText.append(previewKicker,previewTitle,previewDescription,previewCta);
+  previewMedia.append(previewImage,previewVideo,previewShade,previewText);previewBox.append(previewMedia);
+  const previewCategories=box('campaign-preview-categories');
+  const categoryPreview=[];
+  for(const [key,url,credit] of fallbackCategories){const item=box('campaign-preview-category'),img=el('img'),label=el('strong',name(key)),by=el('small',credit);item.append(img,label,by);previewCategories.append(item);categoryPreview.push({key,url,credit,img,label,by})}
+  previewBox.append(previewCategories);
+  previewHead.querySelector('.campaign-preview-switch').append(btn('Desktop',()=>setPreview('desktop'),'btn'),btn('Mobile',()=>setPreview('mobile'),'btn'));
+  let previewMode='desktop';
+  function setPreview(mode){previewMode=mode;previewBox.dataset.mode=mode;[...previewHead.querySelectorAll('button')].forEach(b=>{b.setAttribute('aria-pressed',String(b.textContent.toLowerCase()===mode))})}
+  setPreview('desktop');
+  function renderPreview(){
+    const custom=draft.mode==='custom',h=custom?draft.hero:blank.hero;
+    const imgPath=previewMode==='mobile'?(h.mobileImage||h.desktopImage||fallbackMobile):(h.desktopImage||fallbackHero);
+    previewImage.src=imgPath;previewImage.alt=h.title||'Campaign preview image';
+    previewImage.hidden=Boolean(h.video);previewVideo.hidden=!h.video;
+    if(h.video){if(previewVideo.src!==location.origin+h.video){previewVideo.src=h.video;previewVideo.poster=imgPath;previewVideo.load()}}
+    else if(previewVideo.hasAttribute('src')){previewVideo.removeAttribute('src');previewVideo.load()}
+    previewTitle.textContent=h.title||settings.tagline||'Made to be worn.';
+    previewDescription.textContent=h.description||settings.intro||'A considered wardrobe. Four perspectives on everyday dressing.';
+    previewCta.textContent=(h.ctaLabel||'Discover the collection')+' ↗';
+    previewBox.dataset.custom=String(custom);
+    categoryPreview.forEach(x=>{const row=custom?draft.categories.find(c=>c.collection===x.key):null;x.img.src=row?.image||x.url;x.img.alt=row?.headline||name(x.key);x.label.textContent=row?.headline||name(x.key);x.by.textContent=row?.image?'FORM FOUR campaign image':x.credit});
+  }
+  const customFields=el('fieldset',undefined,'campaign-custom-fields');
+  customFields.append(el('legend','Campaign media & copy'));
+  function changed(){status.textContent='Unsaved campaign changes';renderPreview()}
+  function addText(parent,label,obj,key,{areaField=false,max=300,placeholder=''}={}){
+    const [l,i]=areaField?area(label,obj[key]||''):field(label,'text',obj[key]||'');
+    if(i.maxLength!==undefined)i.maxLength=max;
+    if(placeholder)i.placeholder=placeholder;
+    i.oninput=()=>{obj[key]=i.value;changed()};parent.append(l);return i;
+  }
+  function addSelect(parent,label,obj,key,options){
+    const [l,s]=select(label,options,obj[key]||options[0]?.[0]||'');s.onchange=()=>{obj[key]=s.value;changed()};parent.append(l);return s;
+  }
+  const productOptions=[['','No linked catalogue piece'],...state.products.filter(p=>p.active&&!sample(p)).map(p=>[p.id,p.name+' · '+name(p.collection)+' · '+money(p.price)])];
+  function addProduct(parent,label,obj,key){
+    if(productOptions.length===1){parent.append(el('small','Add a visible catalogue product to link one here.','muted'));return}
+    addSelect(parent,label,obj,key,productOptions);
+  }
+  async function upload(file,type,label){
+    if(!file)return '';
+    if(type==='video'&&file.size>4_000_000)throw Error('Campaign video must be under 4 MB.');
+    if(type==='image'&&!['image/jpeg','image/png','image/webp'].includes(file.type))throw Error('Choose a JPG, PNG or WebP image.');
+    if(type==='video'&&!['video/mp4','video/webm'].includes(file.type))throw Error('Choose an MP4 or WebM campaign video.');
+    if(file.size<=4_000_000)return uploadBlob(file);
+    const result=await openImageStudio(file,{title:label+' — prepare image'});
+    return result||'';
+  }
+  function addUpload(parent,label,obj,key,type,fallback){
+    const wrap=box('campaign-upload'),row=box('campaign-upload-head',el('strong',label));
+    const input=el('input');input.type='file';input.accept=type==='video'?'video/mp4,video/webm':'image/jpeg,image/png,image/webp';
+    const pickFile=el('label','Upload / replace file','btn');pickFile.append(input);
+    const remove=btn('Remove',()=>{obj[key]='';changed();paint()},'link');
+    const preview=box('campaign-upload-preview'),image=el('img'),current=el('small');
+    function paint(){const path=obj[key];if(type==='video'){preview.replaceChildren();current.textContent=path?'Custom video uploaded · under 4 MB':'No campaign video uploaded';preview.append(current)}else{image.src=path||fallback;image.alt=path?'Uploaded campaign image':'Default campaign fallback image';current.textContent=path?'Custom image uploaded':'Default fallback image';preview.replaceChildren(image,current)}remove.disabled=!obj[key]}
+    input.onchange=async()=>{const file=input.files?.[0];input.value='';if(!file)return;pickFile.textContent='Uploading…';try{const path=await upload(file,type,label);if(path){obj[key]=path;changed();paint();toast('Campaign media uploaded. Save a draft to keep it.')}}catch(e){toast(e.message)}finally{pickFile.replaceChildren(document.createTextNode('Upload / replace file'),input)}};
+    row.append(pickFile,remove);wrap.append(row,preview);parent.append(wrap);paint();
+  }
+  function addFocal(parent,obj,xKey,yKey,label){
+    const set=box('campaign-focal',el('strong',label));
+    for(const [key,name_] of [[xKey,'Horizontal'],[yKey,'Vertical']]){const [l,i]=field(name_,'number',String(obj[key]??50));i.min=0;i.max=100;i.step=1;i.oninput=()=>{obj[key]=Math.max(0,Math.min(100,Math.round(Number(i.value)||0)));changed()};set.append(l)}
+    parent.append(set)
+  }
+  const heroBlock=card('Hero image');
+  addUpload(heroBlock,'Desktop campaign photograph',draft.hero,'desktopImage','image',fallbackHero);
+  addUpload(heroBlock,'Mobile campaign photograph',draft.hero,'mobileImage','image',fallbackMobile);
+  addUpload(heroBlock,'Optional silent campaign video',draft.hero,'video','video',fallbackHero);
+  const heroFields=box('campaign-field-grid');
+  addText(heroFields,'Campaign headline',draft.hero,'title',{max:120,placeholder:'Made to be worn.'});
+  addText(heroFields,'Short description',draft.hero,'description',{areaField:true,max:500});
+  addText(heroFields,'Button label',draft.hero,'ctaLabel',{max:70,placeholder:'Discover the collection'});
+  addSelect(heroFields,'Button destination',draft.hero,'ctaTarget',[['#shop','Shop'],['#runway','Spatial archive'],['#lookbook','Lookbook'],['#studio','Colour studio'],['#rail','Moving rail']]);
+  addProduct(heroFields,'Linked catalogue piece',draft.hero,'productId');
+  addFocal(heroFields,draft.hero,'focalX','focalY','Desktop focal point (%)');
+  addFocal(heroFields,draft.hero,'mobileFocalX','mobileFocalY','Mobile focal point (%)');
+  heroBlock.append(heroFields);
+  customFields.append(heroBlock);
+  const categoriesBlock=card('Collection photographs');
+  for(const [key,url] of fallbackCategories){
+    const cat=draft.categories.find(x=>x.collection===key),details=el('details',undefined,'campaign-category-edit');details.open=key==='seasonal';
+    const summary=el('summary',name(key)+' / campaign image');details.append(summary);
+    const imageBlock=card(null);
+    addUpload(imageBlock,'Category photograph',cat,'image','image',url);
+    const fields=box('campaign-field-grid');
+    addText(fields,'Headline',cat,'headline',{max:100,placeholder:name(key)});
+    addText(fields,'Description',cat,'description',{areaField:true,max:300});
+    addText(fields,'Button label',cat,'ctaLabel',{max:70,placeholder:'Explore'});
+    addSelect(fields,'Button destination',cat,'ctaTarget',[['#shop','Collection products'],['#runway','Spatial archive'],['#lookbook','Lookbook'],['#studio','Colour studio'],['#rail','Moving rail']]);
+    addProduct(fields,'Linked catalogue piece',cat,'productId');
+    addFocal(fields,cat,'focalX','focalY','Photograph focal point (%)');
+    imageBlock.append(fields);details.append(imageBlock);categoriesBlock.append(details);
+  }
+  customFields.append(categoriesBlock);
+  const rightsLabel=el('label',undefined,'campaign-rights');
+  const rights=el('input');rights.type='checkbox';rights.checked=draft.rightsConfirmed===true;rights.onchange=()=>{draft.rightsConfirmed=rights.checked;changed()};
+  rightsLabel.append(rights,el('span','I confirm we have rights to publish the selected photographs and suitable model releases. Linked products must accurately match the campaign image. Stock models must not be presented as endorsing FORM FOUR.'));
+  customFields.append(rightsLabel);
+  modeSelect.onchange=()=>{draft.mode=modeSelect.value;customFields.disabled=draft.mode!=='custom';changed()};
+  customFields.disabled=draft.mode!=='custom';
+  const aiNotice=card('Image generation',el('p','AI garment replacement is unavailable. No authorized provider is configured. Manual campaign uploads remain available; no product photograph is altered.','muted'));
+  const save=btn('Save draft',async()=>{await act(save,()=>api('admin/campaign',{action:'draft',campaign:draft}),'Campaign draft saved.')},'btn');
+  const publish=btn('Publish campaign',async()=>{await act(publish,()=>api('admin/campaign',{action:'publish',campaign:draft}),'Campaign published.')},'btn solid');
+  const reset=btn('Reset live campaign to default',async()=>{if(await ask({title:'Restore the default campaign?',text:'The live storefront will return to its existing licensed campaign imagery. Your uploaded files remain until media cleanup runs.',ok:'Reset campaign',phrase:'RESET',danger:true}))await act(reset,()=>api('admin/campaign',{action:'reset'}),'Default campaign restored.')},'btn');
+  const cleanup=btn('Clean unlinked uploads',async()=>{await act(cleanup,()=>api('admin/media-cleanup'),r=>r.removed+' unlinked uploads removed; '+r.remaining+' remain.')},'btn');
+  const actions=box('row campaign-actions',save,publish,reset,cleanup);
+  const modeHint=el('p','Default mode keeps the current approved imagery. Custom mode publishes only content you upload and approve.','muted');
+  left.append(modeCard,customFields,aiNotice,modeHint,actions);
+  right.append(previewHead,previewBox);
+  const published=state.campaign?.published;
+  const live=published?.mode==='custom'?'Published custom campaign':'Default campaign imagery';
+  status.textContent=live+(state.campaign?.updated?' · Last updated '+new Date(state.campaign.updated*1000).toLocaleString():'');
+  const head=card('Campaign Studio',el('p','Manage the storefront opening, campaign photographs and collection stories from one reviewable draft.','muted'));
+  rootPanel.append(head,box('campaign-studio-grid',left,right));root.append(rootPanel);
+  function renderPreview(){
+    const custom=draft.mode==='custom',h=custom?draft.hero:blank.hero,src=previewMode==='mobile'?(h.mobileImage||h.desktopImage||fallbackMobile):(h.desktopImage||fallbackHero);
+    previewImage.src=src;previewImage.hidden=Boolean(h.video);previewVideo.hidden=!h.video;
+    if(h.video){if(!previewVideo.src.endsWith(h.video)){previewVideo.src=h.video;previewVideo.poster=src;previewVideo.load()}}
+    else if(previewVideo.hasAttribute('src')){previewVideo.removeAttribute('src');previewVideo.load()}
+    previewTitle.textContent=h.title||settings.tagline||'Made to be worn.';
+    previewDescription.textContent=h.description||settings.intro||'A considered wardrobe. Four perspectives on everyday dressing.';
+    previewCta.textContent=(h.ctaLabel||'Discover the collection')+' ↗';previewBox.dataset.custom=String(custom);
+    categoryPreview.forEach(x=>{const row=custom?draft.categories.find(c=>c.collection===x.key):null;x.img.src=row?.image||x.url;x.label.textContent=row?.headline||name(x.key);x.by.textContent=row?.image?'FORM FOUR campaign image':x.credit});
+    customFields.disabled=draft.mode!=='custom';
+  }
+  const setPreviewOriginal=previewBox.dataset.mode;
+  previewBox.dataset.mode=setPreviewOriginal||'desktop';
+  renderPreview();
+}
 function support(){
   root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. The store has no ticket inbox, so customers contact you directly.'),
     settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']]));
 }
-const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,branding,support};
+const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,campaign:campaignStudio,branding,support};
 
 $('#collapse').onclick=()=>remember('ff-admin-mini',document.body.classList.toggle('mini')?'1':'0');
 $('#menu').onclick=()=>document.body.classList.add('menu-open');
