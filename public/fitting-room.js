@@ -1,19 +1,12 @@
 (() => {
   "use strict";
 
-  const demoLooks=[
-    ['Linen hour','Cream resort shirt','Sand pleated trousers','Leather loafers'],
-    ['After hours','Burgundy camp shirt','Ink wide-leg trousers','Wine court trainers'],
-    ['Studio day','Charcoal graphic tee','Washed wide-leg jeans','Black leather shoes'],
-    ['Green room','Sage stripe shirt','Olive pleated trousers','Canvas low-tops'],
-    ['Late shift','Navy workshirt','Coal straight jeans','Polished ankle boots'],
-    ['Dry light','Ochre knit polo','Espresso slacks','Ecru walking shoes']
-  ].map(([title,...names],i)=>({
+  const demoLooks=[["Concrete morning","Signature Oversized Tee","Relaxed Cargo","Studio Sneakers"],["Soft light","Essential Cotton Tee","Wide Leg Denim","Studio Sneakers"],["After hours","Urban Hoodie","Relaxed Cargo","Studio Sneakers"],["Field notes","Studio Overshirt","Wide Leg Denim","Studio Sneakers"],["Sunday edit","Classic Polo","Relaxed Cargo","Studio Sneakers"],["City layers","Studio Overshirt","Wide Leg Denim","Studio Sneakers"]].map(([title,...names],i)=>({
     title,image:asset('model',i),demo:true,
     items:names.map((name,j)=>({name,image:asset(['shirt','trouser','shoe'][j],i),x:[54,47,57][j],y:[29,62,94][j]}))
   }));
   let looks=[], catalogue=new Map();
-  function asset(type,index){return '/scene-demo/'+type+'-'+(index+1)+'.webp'}
+  function asset(type,index){return '/scene-test/'+type+'-'+(index+1)+'.webp'}
   const find = selector => document.querySelector(selector);
   const figures = find(".figures");
   const stage = find(".stage");

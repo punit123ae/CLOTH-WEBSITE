@@ -5,7 +5,7 @@ function open(title){mb.replaceChildren(el('p',(settings.brand||'FORM / FOUR')+'
 $('#close').onclick=()=>modal.close();modal.addEventListener('click',e=>{if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}});
 const byId=id=>products.find(p=>p.id===id), group=k=>products.filter(p=>p.collection===k), stock=p=>Object.values(p.stock).reduce((a,b)=>a+b,0);
 function persist(){try{localStorage.setItem('ff2-bag',JSON.stringify(bag));localStorage.setItem('ff2-saved',JSON.stringify(saved))}catch{}$('#bagCount').textContent=bag.reduce((n,r)=>n+r.qty,0);$('#savedCount').textContent=saved.length}
-function cleanBag(){bag=bag.filter(r=>r&&byId(r.id)&&typeof r.size==='string'&&Number.isInteger(r.qty)&&r.qty>0&&r.qty<=50&&byId(r.id).stock[r.size]!==undefined);saved=saved.filter(id=>byId(id));persist()}
+function cleanBag(){bag=bag.filter(r=>r&&byId(r.id)&&!r.id.startsWith('demo-')&&typeof r.size==='string'&&Number.isInteger(r.qty)&&r.qty>0&&r.qty<=50&&byId(r.id).stock[r.size]!==undefined);saved=saved.filter(id=>byId(id));persist()}
 function toggleSave(p){saved=saved.includes(p.id)?saved.filter(x=>x!==p.id):[...saved,p.id];persist();if($('#shop'))renderGrid();toast(saved.includes(p.id)?'Saved to your wishlist':'Removed from wishlist')}
 let bagWrites=Promise.resolve();
 function addItems(items,{trigger}={}){
@@ -77,9 +77,205 @@ function studio(){let a=$('#studioGrid');a.replaceChildren();let list=group('stu
 function tilt(node,max=9){if(!node||reduced)return;node.addEventListener('pointermove',e=>{let r=node.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;node.style.setProperty('--rx',(-y*max)+'deg');node.style.setProperty('--ry',(x*max)+'deg')});node.addEventListener('pointerleave',()=>{node.style.setProperty('--rx','0deg');node.style.setProperty('--ry','0deg')})}tilt($('#heroArt'),16);
 $('#legalLinks')?.addEventListener('click',e=>{let k=e.target.dataset.page;if(k){let b=open(({faq:'Frequently asked questions',shipping:'Shipping',returns:'Returns',privacy:'Privacy policy',terms:'Terms and conditions',payment:'Payments'})[k]);b.append(el('p',settings[k]||'To be configured.','legal-text'))}});
 function copy(){const set=(n,v)=>{if(n&&v)n.textContent=v};$$('.ticker span').forEach(n=>set(n,settings.ticker&&settings.ticker+' · '));if(settings.hero_kicker)$('.hero-copy .kicker').replaceChildren(el('span',undefined,'dot'),' '+settings.hero_kicker);if(settings.hero_cta)$('.hero-copy .primary').replaceChildren(settings.hero_cta+' ',el('span','↗'));set($('.closing-note h2'),settings.closing_title);set($('#storeNotice'),settings.footer_note)}
+// Fictional, client-side visual studies; never stored as real stock.
+const formFourTestProducts=[
+  {
+    "id": "demo-test-signature-tee",
+    "name": "Signature Oversized Tee",
+    "colour_name": "Black",
+    "color": "#272727",
+    "kind": "shirt",
+    "collection": "rail",
+    "price": 99900,
+    "description": "Black signature oversized tee. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/shirt-1.webp",
+    "pair_image": "/scene-test/shirt-1.webp",
+    "worn": "/scene-test/model-1.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-essential-tee",
+    "name": "Essential Cotton Tee",
+    "colour_name": "Ivory",
+    "color": "#e6e0d3",
+    "kind": "shirt",
+    "collection": "rail",
+    "price": 89900,
+    "description": "Ivory essential cotton tee. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/shirt-2.webp",
+    "pair_image": "/scene-test/shirt-2.webp",
+    "worn": "/scene-test/model-2.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-urban-hoodie",
+    "name": "Urban Hoodie",
+    "colour_name": "Charcoal",
+    "color": "#434340",
+    "kind": "hood",
+    "collection": "studio",
+    "price": 189900,
+    "description": "Charcoal urban hoodie. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/shirt-3.webp",
+    "pair_image": "/scene-test/shirt-3.webp",
+    "worn": "/scene-test/model-3.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-studio-overshirt",
+    "name": "Studio Overshirt",
+    "colour_name": "Olive",
+    "color": "#575b43",
+    "kind": "coat",
+    "collection": "rail",
+    "price": 149900,
+    "description": "Olive studio overshirt. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/shirt-4.webp",
+    "pair_image": "/scene-test/shirt-4.webp",
+    "worn": "/scene-test/model-4.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-classic-polo",
+    "name": "Classic Polo",
+    "colour_name": "Burgundy",
+    "color": "#672e3b",
+    "kind": "shirt",
+    "collection": "lookbook",
+    "price": 129900,
+    "description": "Burgundy classic polo. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/shirt-5.webp",
+    "pair_image": "/scene-test/shirt-5.webp",
+    "worn": "/scene-test/model-5.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-relaxed-cargo",
+    "name": "Relaxed Cargo",
+    "colour_name": "Sand",
+    "color": "#c3b298",
+    "kind": "trouser",
+    "collection": "seasonal",
+    "price": 169900,
+    "description": "Sand relaxed cargo. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/trouser-1.webp",
+    "pair_image": "/scene-test/trouser-1.webp",
+    "worn": "/scene-test/model-1.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-wide-leg-denim",
+    "name": "Wide Leg Denim",
+    "colour_name": "Washed Blue",
+    "color": "#526777",
+    "kind": "trouser",
+    "collection": "lookbook",
+    "price": 199900,
+    "description": "Washed Blue wide leg denim. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "S": 0,
+      "M": 0,
+      "L": 0,
+      "XL": 0
+    },
+    "image": "/scene-test/trouser-2.webp",
+    "pair_image": "/scene-test/trouser-2.webp",
+    "worn": "/scene-test/model-2.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  },
+  {
+    "id": "demo-test-studio-sneakers",
+    "name": "Studio Sneakers",
+    "colour_name": "White",
+    "color": "#eeede6",
+    "kind": "footwear",
+    "collection": "seasonal",
+    "price": 249900,
+    "description": "White studio sneakers. Fictional FORM FOUR test product with generated imagery. Display only; not for sale.",
+    "stock": {
+      "UK 6": 0,
+      "UK 7": 0,
+      "UK 8": 0,
+      "UK 9": 0
+    },
+    "image": "/scene-test/shoe-1.webp",
+    "pair_image": "/scene-test/shoe-1.webp",
+    "worn": "/scene-test/model-1.webp",
+    "images": [],
+    "hotspots": [],
+    "group_id": "",
+    "active": 1,
+    "demo": true
+  }
+];
+function publicCatalogue(rows){const commercial=rows.filter(p=>!p.id.startsWith('demo-'));const showTest=rows.some(p=>p.id.startsWith('demo-'))||commercial.length===0;return showTest?[...commercial,...formFourTestProducts.map(p=>({...p,stock:{...p.stock}}))]:commercial;}
 async function loadStore(){
  const out=await api('store');
- settings=out.settings;products=out.products;brand();cleanBag();
+ settings=out.settings;products=publicCatalogue(out.products);brand();cleanBag();
  if($('#shop')){
   look=look%Math.max(1,group('lookbook').length);
   studioActive=studioActive%Math.max(1,group('studio').length);

@@ -15,21 +15,21 @@ window.FormFourWardrobe={update({products,scenes}){
  mount(products,scenes);
 }};
 function mount(products,scenes){
-const media=(kind,id)=>'/scene-demo/'+kind+'-'+id+'.webp';
+const media=(kind,id)=>'/scene-test/'+kind+'-'+id+'.webp';
 const scenesByProduct=new Map((scenes?.garments||[]).map(row=>[row.productId,row]));
 const wornByProduct=new Map((scenes?.outfits||[]).flatMap(look=>look.items.map(item=>[item.productId,look.image])));
 const catalogue=products.map(p=>{
  const scene=scenesByProduct.get(p.id);
- return {...p,image:scene?.cutout||p.image||garment(p).src,worn:scene?.model||wornByProduct.get(p.id)||''};
+ return {...p,image:scene?.cutout||p.image||garment(p).src,worn:scene?.model||wornByProduct.get(p.id)||p.worn||''};
 });
 const byProduct=new Map(catalogue.map(p=>[p.id,p]));
 const rail=[...new Set([...(scenes?.garments||[]).map(x=>x.productId),...products.filter(p=>p.collection==='rail'&&p.image).map(p=>p.id)])]
   .map(id=>byProduct.get(id)).filter(p=>p&&!p.id.startsWith('demo-')&&['hood','coat','shirt','dress'].includes(p.kind));
-const shirts=rail.length?rail:['Ivory shirt','Piped shirt','Graphic tee','Stripe shirt','Denim shirt','Ochre polo']
-  .map((name,i)=>({name,image:media('shirt',i+1),demo:true}));
+const shirts=rail.length?rail:["Signature Oversized Tee","Essential Cotton Tee","Urban Hoodie","Studio Overshirt","Classic Polo","Studio Overshirt — Layered"]
+  .map((name,i)=>({name,image:media('shirt',i+1),worn:media('model',i+1),demo:true}));
 byId('rack-source').hidden=rail.length>0;
 const trousers=catalogue.filter(p=>p.kind==='trouser').map(p=>({...p,packshot:p.image}));
-const fittings=trousers.length?trousers:[[1,'Studio trouser'],[3,'Wide-leg trouser'],[4,'Straight trouser'],[6,'Relaxed trouser'],[2,'Pleated trouser']]
+const fittings=trousers.length?trousers:[[1,'Relaxed Cargo'],[2,'Wide Leg Denim'],[3,'Relaxed Cargo'],[4,'Wide Leg Denim'],[5,'Relaxed Cargo'],[6,'Wide Leg Denim']]
   .map(([i,name])=>({name,demo:true,image:media('trouser',i),worn:media('model',i),packshot:media('trouser',i)}));
 const rackOrder=rail.length?Array.from({length:Math.max(8,shirts.length)},(_,i)=>i%shirts.length):[0,2,1,4,5,1,3,0];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -258,7 +258,7 @@ if(spotlight){
   spot.firstElementChild.alt=spotlight.name+' worn';
   spot.setAttribute('aria-label','Inspect '+spotlight.name);
   byId('spotlight-title').textContent=spotlight.name;
-  byId('spotlight-price').textContent=money(spotlight.price);
+  byId('spotlight-price').textContent=spotlight.id.startsWith('demo-')?'Sample · '+money(spotlight.price):money(spotlight.price);
   byId('spotlight-price').dataset.priceOf=spotlight.id;
   spot.onclick=byId('spotlight-inspect').onclick=()=>openProduct(spotlight);
 }
@@ -322,7 +322,7 @@ function preview(src,label){
   showDialog('editorial');
 }
 function openProduct(product){
-  if(product.demo)preview(product.worn||product.image,product.name+' · generated motion study');
+  if(product.demo && !product.id)preview(product.worn||product.image,product.name+' · generated motion study');
   else if(!window.FormFourStore.openProduct(product.id))toast('This piece is currently unavailable.');
 }
 }

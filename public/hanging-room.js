@@ -11,14 +11,10 @@
   const wrap = (n, length) => ((n % length) + length) % length;
   const hex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
   const sceneImage = path => typeof path === 'string' && /^\/scene-media\/[0-9a-f]{48}$/.test(path);
-  const synthetic = [
-    ['Ecru Field Shirt', 'Ecru', '#e8dfc9'], ['Oxblood Camp Shirt', 'Oxblood', '#662c3c'],
-    ['Carbon Print Tee', 'Carbon', '#28272d'], ['Sage Stripe Shirt', 'Sage', '#65755d'],
-    ['Indigo Work Shirt', 'Indigo', '#384956'], ['Ochre Knit', 'Ochre', '#a26b35']
-  ].map(([name, colour, ground], i) => ({
+  const synthetic = [["Signature Oversized Tee","Black","#393837"],["Essential Cotton Tee","Ivory","#e5e0d4"],["Urban Hoodie","Charcoal","#55534f"],["Studio Overshirt","Olive","#6d7157"],["Classic Polo","Burgundy","#754350"],["Studio Overshirt — Layered","Olive","#6d7157"]].map(([name, colour, ground], i) => ({
     id:'study-' + i, name, colour, ground, sample:true,
-    shirt:'/scene-demo/shirt-' + (i + 1) + '.webp',
-    model:'/scene-demo/model-' + (i + 1) + '.webp'
+    shirt:'/scene-test/shirt-' + (i + 1) + '.webp',
+    model:'/scene-test/model-' + (i + 1) + '.webp'
   }));
   let goods = [], nodes = [], signature = '', currency = 'INR', sceneData;
   const failedMedia = new Set();
