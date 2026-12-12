@@ -25,13 +25,13 @@ function piece(p,i){
 window.rail=function(){
   const list=railCatalog();width=stage.clientWidth;
   if(!list.length){key='';pieces=[];track.replaceChildren(el('p','The next collection is coming soon.','empty'));$('#railState').textContent='COMING SOON';return}
-  gap=matchMedia('(max-width:750px)').matches?90:120;
+  const mobile=matchMedia('(max-width:750px)').matches;gap=mobile?126:166;
   // Enough copies that a piece only wraps while fully off stage; whole sets keep the order unbroken.
   const count=Math.max(list.length,Math.ceil((Math.ceil(width/gap)+4)/list.length)*list.length);
   const next=JSON.stringify([count,gap,settings.currency,list.map(p=>[p.id,p.name,p.price,p.image,p.color,p.kind,p.images,p.pair_image])]);
   if(next!==key){
     key=next;pieces=Array.from({length:count},(_,i)=>piece(list[i%list.length],i));
-    stage.style.setProperty('--w',(gap===90?108.8:146.2)+'px');track.replaceChildren(...pieces.map(x=>x.node));
+    stage.style.setProperty('--w',(mobile?134:176)+'px');track.replaceChildren(...pieces.map(x=>x.node));
   }
   railStatus();draw(0,performance.now());start();
 };
