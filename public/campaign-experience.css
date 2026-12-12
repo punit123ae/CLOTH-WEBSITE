@@ -24,7 +24,7 @@
 }
 .campaign-store .site-nav nav,.campaign-store .site-nav .nav-actions{display:flex;align-items:center;gap:clamp(14px,2.4vw,36px);font:600 9px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase}
 .campaign-store .site-nav nav{margin-inline:auto}
-.campaign-store .site-nav nav a,.campaign-store .nav-actions button{opacity:.82;transition:opacity .25s,color .25s;white-space:nowrap}
+.campaign-store .site-nav nav a,.campaign-store .nav-actions button{color:var(--ivory);opacity:.88;transition:opacity .25s,color .25s;white-space:nowrap}
 .campaign-store .site-nav nav a:hover,.campaign-store .nav-actions button:hover{opacity:1;color:var(--copper-light);text-decoration:none}
 .campaign-store .site-nav .nav-actions button{padding:8px 0}
 .campaign-store .site-nav .bag{padding:12px 17px;border:1px solid #c08a6d77;border-radius:999px;background:#281b14;color:var(--ivory)}
@@ -403,3 +403,12 @@
   .campaign-store .site-nav .experience-menu{border-color:#ead9c366;background:#281b14;color:var(--ivory)}
 }
 @media(max-width:400px){.campaign-store #home .campaign-copy h1{max-width:8ch}}
+@media (min-width:761px) and (max-width:1180px){
+  .campaign-store .nav.site-nav{padding-inline:24px;gap:18px}
+  .campaign-store .site-nav nav,.campaign-store .site-nav .nav-actions{gap:13px}
+}
+@media (max-width:760px){
+  .campaign-store .site-nav.menu-open>nav{flex-wrap:wrap;justify-content:flex-start;gap:4px 17px;background:#f8f1e7}
+  .campaign-store .site-nav.menu-open>nav a{color:#30231c;opacity:1;padding-block:8px}
+  .campaign-store .site-nav.menu-open>nav a:hover{color:#773f2b}
+}

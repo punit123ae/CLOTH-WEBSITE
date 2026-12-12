@@ -1,6 +1,6 @@
 'use strict';
 // Image studio (crop, cut-out, resize, compress) and lookbook hotspot placement.
-async function uploadBlob(blob){if(!blob||blob.size>4_000_000)throw Error('Image must be under 4 MB.');const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});return (await api('admin/upload',{data})).image}
+async function uploadBlob(blob,sceneKind){if(!blob||blob.size>4_000_000)throw Error('Image must be under 4 MB.');const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});return (await (sceneKind?api('admin/scene-upload',{data,kind:sceneKind}):api('admin/upload',{data}))).image}
 
 // Resolves with the uploaded path, or null when cancelled.
 function openImageStudio(file,{title='Prepare image',remove=false,fit=false}={}){return new Promise(done=>{

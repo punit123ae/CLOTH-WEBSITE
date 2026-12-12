@@ -207,7 +207,7 @@ function productDrawer(p,copy){
   const o=p||copy||{name:'',collection:'seasonal',description:'',price:0,color:'#89908a',kind:'hood',stock:{S:0,M:0,L:0,XL:0},image:'',pair_image:'',images:[],hotspots:[],active:1};
   const draft={image:o.image,pair:o.pair_image||'',images:[...(o.images||[])],spots:(o.hotspots||[]).map(h=>({...h}))};let dirty=!!copy;
   const changed=()=>dirty=true;
-  const f=el('form',undefined,'form'),[ln,n]=field('Name','text',o.name),[lc,c]=select('Collection',COLLECTIONS.map(k=>[k,name(k)]),o.collection),[lp,price]=field('Price ('+settings.currency+')','number',o.price/100),[lco,colour]=field('Colour','color',o.color),[lk,kind]=select('Garment type',[['hood','Hoodie'],['coat','Coat'],['shirt','Shirt'],['dress','Dress']],o.kind),[ld,desc]=area('Description',o.description),[la,visible]=select('Visibility',[['yes','Visible in store'],['no','Hidden']],o.active?'yes':'no');
+  const f=el('form',undefined,'form'),[ln,n]=field('Name','text',o.name),[lc,c]=select('Collection',COLLECTIONS.map(k=>[k,name(k)]),o.collection),[lp,price]=field('Price ('+settings.currency+')','number',o.price/100),[lco,colour]=field('Colour','color',o.color),[lk,kind]=select('Garment type',[['hood','Hoodie'],['coat','Coat'],['shirt','Shirt'],['dress','Dress'],['trouser','Trouser'],['footwear','Footwear']],o.kind),[ld,desc]=area('Description',o.description),[la,visible]=select('Visibility',[['yes','Visible in store'],['no','Hidden']],o.active?'yes':'no');
   n.required=true;n.maxLength=100;price.min=0;price.step='.01';price.required=true;desc.maxLength=2000;
   const sizes=box('sizes'),sizeRow=(k='',v=0)=>{const [a,key]=field('Size','text',k),[b,qty]=field('Stock','number',v);key.maxLength=12;key.required=true;qty.min=0;qty.max=100000;qty.step=1;qty.required=true;const row=box('size-row',a,b,btn('Remove',()=>{if(sizes.children.length>1){row.remove();changed()}},'link danger'));return row};
   sizes.append(...Object.entries(o.stock).map(([k,v])=>sizeRow(k,v)));
@@ -297,6 +297,7 @@ function branding(){
     settingsForm('Identity',[['brand','Brand name'],['accent','Accent colour','color'],...(locked?[]:[['currency','Currency (locked after the first order)','select',['INR','USD','EUR','GBP'].map(x=>[x,x])]])],locked?'Currency is '+settings.currency+' and is locked because orders exist.':null),
     settingsForm('Storefront wording',[['tagline','Headline'],['intro','Introduction','area'],['hero_kicker','Line above the headline'],['hero_cta','Main button label'],['ticker','Scrolling banner text'],['closing_title','Closing headline'],['footer_note','Footer note']],'Leave a field after the introduction empty to keep the built-in wording.'));
 }
+let campaignTab='homepage';
 function campaignStudio(){
   const fallbackHero='https://images.pexels.com/photos/37233411/pexels-photo-37233411/free-photo-of-elegant-woman-posing-in-fashion-studio.jpeg?auto=compress&cs=tinysrgb&w=1200';
   const fallbackMobile='https://images.pexels.com/photos/34460726/pexels-photo-34460726.jpeg?auto=compress&cs=tinysrgb&w=700';
@@ -428,7 +429,7 @@ function campaignStudio(){
   const save=btn('Save draft',async()=>{await act(save,()=>api('admin/campaign',{action:'draft',campaign:draft}),'Campaign draft saved.')},'btn');
   const publish=btn('Publish campaign',async()=>{await act(publish,()=>api('admin/campaign',{action:'publish',campaign:draft}),'Campaign published.')},'btn solid');
   const reset=btn('Reset live campaign to default',async()=>{if(await ask({title:'Restore the default campaign?',text:'The live storefront will return to its existing licensed campaign imagery. Your uploaded files remain until media cleanup runs.',ok:'Reset campaign',phrase:'RESET',danger:true}))await act(reset,()=>api('admin/campaign',{action:'reset'}),'Default campaign restored.')},'btn');
-  const cleanup=btn('Clean unlinked uploads',async()=>{await act(cleanup,()=>api('admin/media-cleanup'),r=>r.removed+' unlinked uploads removed; '+r.remaining+' remain.')},'btn');
+  const cleanup=btn('Clean unlinked uploads',async()=>{await act(cleanup,()=>api('admin/media-cleanup',{}),r=>r.removed+' unlinked uploads removed; '+r.remaining+' remain.')},'btn');
   const actions=box('row campaign-actions',save,publish,reset,cleanup);
   const modeHint=el('p','Default mode keeps the current approved imagery. Custom mode publishes only content you upload and approve.','muted');
   left.append(modeCard,customFields,aiNotice,modeHint,actions);
@@ -437,7 +438,28 @@ function campaignStudio(){
   const live=published?.mode==='custom'?'Published custom campaign':'Default campaign imagery';
   status.textContent=live+(state.campaign?.updated?' · Last updated '+new Date(state.campaign.updated*1000).toLocaleString():'');
   const head=card('Campaign Studio',el('p','Manage the storefront opening, campaign photographs and collection stories from one reviewable draft.','muted'));
-  rootPanel.append(head,box('campaign-studio-grid',left,right));root.append(rootPanel);
+  const homePanel=box('campaign-studio-grid',left,right);
+  const scenesPanel=el('section',undefined,'scene-studio');
+  homePanel.id='campaign-homepage';
+  scenesPanel.id='campaign-scenes';
+  const homeTab=btn('Homepage campaign',()=>switchCampaignTab('homepage'),'btn');
+  const sceneTab=btn('Shop scenes',()=>switchCampaignTab('scenes'),'btn');
+  homeTab.setAttribute('aria-controls',homePanel.id);
+  sceneTab.setAttribute('aria-controls',scenesPanel.id);
+  const campaignTabs=box('row campaign-section-switch',homeTab,sceneTab);
+  campaignTabs.setAttribute('role','group');
+  campaignTabs.setAttribute('aria-label','Campaign Studio sections');
+  function switchCampaignTab(tab){
+    campaignTab=tab;
+    const showScenes=tab==='scenes';
+    homeTab.setAttribute('aria-pressed',String(!showScenes));
+    sceneTab.setAttribute('aria-pressed',String(showScenes));
+    homePanel.hidden=showScenes;
+    scenesPanel.hidden=!showScenes;
+    if(showScenes&&!scenesPanel.childElementCount) mountSceneStudio(scenesPanel,state.products,state.scenes);
+  }
+  rootPanel.append(head,campaignTabs,homePanel,scenesPanel);root.append(rootPanel);
+  switchCampaignTab(campaignTab);
   function renderPreview(){
     const custom=draft.mode==='custom',h=custom?draft.hero:blank.hero,src=previewMode==='mobile'?(h.mobileImage||h.desktopImage||fallbackMobile):(h.desktopImage||fallbackHero);
     previewImage.src=src;previewImage.hidden=Boolean(h.video);previewVideo.hidden=!h.video;

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f2">
+  <title>FORM FOUR — Wardrobe Index</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/shared.js"></script>
+  <script defer src="/app.js"></script>
+  <link rel="stylesheet" href="/wardrobe.css">
+  <link rel="stylesheet" href="/store-scenes.css">
+  <script defer src="/wardrobe.js"></script>
+</head>
+<body class="wardrobe-page" data-scene-title="Wardrobe Index">
+  <header class="scene-mast" id="top"><a class="scene-brand" href="/" data-brand>FORM FOUR</a><nav class="scene-links" aria-label="Shop the scenes"><a href="/#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a></nav><div class="scene-actions"><button id="account" type="button">Account</button><button id="wishlist" type="button">Saved <span id="savedCount">0</span></button><button id="bag" type="button">Bag <span id="bagCount">0</span></button></div></header>
+  <main>
+    <section class="rack-section" aria-label="Wardrobe Index garment rail" id="rail"><h1 class="scene-heading">Wardrobe Index</h1><p id="rack-source" class="scene-demo-note" hidden>Motion study · Generated clothing previews</p>
+      <div class="rack" id="rack">
+        <div class="tube" aria-hidden="true"></div>
+        <div class="hang-points" id="hang-points" role="group" aria-label="Select a garment"></div>
+      </div>
+      <div class="rack-caption">
+        <div class="folio" aria-hidden="true"></div>
+        <div class="rack-controls">
+          <button class="arrow" id="rack-prev" aria-label="Previous garment">←</button>
+          <button id="rack-inspect" class="inspect">Inspect <span id="rack-name"></span> ↗</button>
+          <button class="arrow" id="rack-next" aria-label="Next garment">→</button>
+        </div>
+        <a href="#fits" class="scroll-link">Scroll ↓</a>
+      </div>
+    </section>
+    <section class="fit-chapter" id="fits" aria-label="Trouser fittings">
+      <div class="fit-stage">
+        <div class="fit-copy">
+
+          <h2 id="fit-name"></h2><small id="fit-source" hidden>Motion study · Generated fitting imagery</small>
+          <button id="fit-inspect" class="text-link">Inspect look ↗</button>
+        </div>
+        <div class="fit-pictures" aria-hidden="true" id="fit-pictures"></div>
+        <div class="fit-controls">
+          <button class="arrow" aria-label="Previous fitting" id="fit-prev">←</button>
+          <span id="fit-number" class="folio"></span>
+          <button class="arrow" aria-label="Next fitting" id="fit-next">→</button>
+        </div>
+      </div>
+    </section>
+    <section class="catalogue" id="selection" aria-label="The selection">
+      <div id="arrivals"></div>
+      <div id="tops"></div>
+      <section class="spotlight" aria-labelledby="spotlight-title">
+        <button class="spotlight-photo" id="spotlight-photo"><img alt=""></button>
+        <div><span class="folio">In focus</span><h2 id="spotlight-title"></h2><p id="spotlight-price"></p><button class="text-link" id="spotlight-inspect">Inspect garment ↗</button></div>
+      </section>
+      <div id="footwear"></div>
+    </section>
+    <section class="journal" aria-labelledby="journal-title" id="journal">
+      <div class="journal-stage">
+      <div class="section-heading"><h2 id="journal-title">On location</h2><small id="journal-source" hidden>Generated editorial study</small><div class="gallery-controls"><button id="journal-prev" class="arrow" aria-label="Previous photograph">←</button><button id="journal-next" class="arrow" aria-label="Next photograph">→</button></div></div>
+      <div class="journal-track" id="journal-track" aria-label="Editorial photographs"></div>
+      </div>
+    </section>
+  </main>
+  <footer><a href="#top" class="wordmark">Wardrobe index</a><nav aria-label="Jump to a section"><a href="#rail">Rail</a><a href="#fits">Fittings</a><a href="#selection">Selection</a><a href="#top">Back to top ↑</a></nav></footer>
+  <dialog id="editorial" aria-label="Editorial photograph"><button data-close="editorial" class="close" aria-label="Close photograph">×</button><img id="editorial-image" alt=""><p id="editorial-caption"></p></dialog>
+<dialog id="modal" class="store-modal"><button class="modal-close" id="close" aria-label="Close dialog">×</button><div id="modalBody"></div></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,143 @@
+#rail.hanging-room {
+  font: 15px/1.35 Arial, Helvetica, sans-serif;
+  --ground: #eee5da;
+  --tone: #30231c;
+  --rail-width: clamp(145px, 18vw, 310px);
+  --rod-y: max(102px,17.5svh);
+  --ease: cubic-bezier(.19,.78,.23,1);
+}
+#rail button { font: inherit; color: inherit; cursor: pointer; }
+#rail button:focus-visible, #rail input:focus-visible + span { outline: 2px solid currentColor; outline-offset: 3px; }
+#rail [hidden] { display: none !important; }
+#rail button { -webkit-tap-highlight-color: transparent; }
+#rail {
+  color: var(--tone); background-color: var(--ground); height: max(580px, calc(100svh - var(--nav-height,76px) - 14px));
+  min-height: 500px; position: relative; overflow: clip; isolation: isolate;
+  transition: background-color .5s var(--ease), color .35s ease;
+}
+#rail.hanging-room::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 32% 18%, #ffffff40, transparent 65%),
+    linear-gradient(174deg, transparent 50%, #372a1d12 83%, #fff2 100%);
+}
+#rail .hr-quiet { border: none; padding: 10px 4px; background: transparent; font-size: 13px; }
+#rail #hr-stage { position: absolute; inset: 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+#rail .hr-beam { position: absolute; top: var(--rod-y); left: 0; right: 0; height: 4px; z-index: 1;
+  background: linear-gradient(#726a59 0%, #faf9ef 40%, #b1ad9b 65%, #696354 100%);
+  box-shadow: 0 5px 7px #2a211d21; transition: top .62s var(--ease);
+}
+#rail .hr-beam::before, #rail .hr-beam::after { content: ""; position: absolute; height: calc(var(--rod-y) - 80px); width: 2px; bottom: 0; background: linear-gradient(90deg,#625d5060,#d4cebc90); }
+#rail .hr-beam::before { left: 6.2%; }
+#rail .hr-beam::after { right: 6.2%; }
+#rail .hr-back-type { position: absolute; pointer-events: none; inset: 30% 0 auto; opacity: 0; overflow: hidden; white-space: nowrap;
+  font: italic 25vw/.95 Georgia,serif; text-align: center; letter-spacing: -.075em; transition: opacity .4s var(--ease); }
+#rail.hr-inspecting .hr-back-type { opacity: .048; }
+#rail #hr-pieces { position: absolute; inset: 0; perspective: 1400px; }
+#rail .hr-item {
+  position: absolute; top: var(--rod-y); left: 0; width: var(--rail-width); border: 0; background: transparent;
+  padding: 0; display: block; transform-origin: 50% 0; cursor: grab;
+  transition: top .62s var(--ease), opacity .3s ease; transform-style: preserve-3d;
+}
+#rail .hr-item:active { cursor: grabbing; }
+#rail .hr-armature { display: block; position: relative; transform-origin: top; transform-style: preserve-3d; }
+#rail .hr-hanger { display: block; position: relative; z-index: -1; width: 100%; padding-top: 20%; }
+#rail .hr-hanger::before { content: ""; position: absolute; left: calc(50% - 4px); top: -3px; width: 7px; height: 7px;
+  border: 1.4px solid #928979; border-left-color: transparent; border-radius: 50% 50% 50% 20%; transform: rotate(-19deg); }
+#rail .hr-hanger::after { content: ""; position: absolute; left: 50%; top: 5px; bottom: -1px; width: 1.5px; background: linear-gradient(90deg,#5b584c,#b1a99e); }
+#rail .hr-wood { position: absolute; left: 23%; top: 97%; width: 54%; aspect-ratio: 4;
+  background: linear-gradient(162deg,#93643c,#bc8f59 44%,#745437 68%,#bf976b); clip-path: polygon(0 82%,46% 6%,50% 0,55% 7%,100% 80%,98% 94%,51% 32%,2% 100%); }
+#rail .hr-cloth { display: block; width: 100%; height: auto; max-height: 43svh; object-fit: contain; object-position: top; pointer-events: none;
+  filter: drop-shadow(3px 9px 6px #34261621); transform-origin: 50% 0; }
+#rail .hr-worn {
+  position: absolute; left: 50%; top: -1%; height: 125%; max-width: 110%;
+  object-fit: contain; opacity: 0; pointer-events: none;
+  transform-origin: 50% 16%; transform: translate(-50%, -9%) scale(2.1);
+}
+/* Register both collars before pulling back to reveal the complete look. */
+#rail .hr-armature .hr-cloth, #rail .hr-armature .hr-worn {
+  transition: opacity .32s ease, transform .64s cubic-bezier(.22,.8,.25,1);
+}
+#rail .hr-hanger { transition: opacity .22s ease, transform .42s ease; }
+#rail .hr-show-model .hr-cloth { opacity: 0; transform: translateY(11%) scale(.5); }
+#rail .hr-show-model .hr-hanger { opacity: 0; transform: translateY(-26%); }
+#rail .hr-show-model .hr-worn { opacity: 1; transform: translate(-50%, 5%) scale(1); }
+#rail .hr-tag { opacity: 0; display: block; margin-top: 14px; font: italic 15px Georgia,serif; transition: opacity .2s ease; }
+#rail .hr-item:focus-visible .hr-tag, #rail .hr-item:hover .hr-tag { opacity: 1; }
+#rail.hr-inspecting .hr-tag { visibility: hidden; }
+#rail.hr-inspecting .hr-item { cursor: zoom-in; }
+#rail.hr-inspecting .hr-item[aria-pressed="true"].hr-zoomed { cursor: zoom-out; }
+#rail #hr-rail-nav { position: absolute; bottom: 5.8%; left: 4%; right: 4%; display: flex; align-items: end; justify-content: space-between; gap: 15px; z-index: 2; pointer-events: none; }
+#rail .hr-heading #hanging-title { font: normal clamp(30px,3.3vw,62px)/1.02 Georgia,serif; letter-spacing: -.06em; }
+#rail .hr-heading p { margin-top: 9px; font-size: 13px; }
+#rail .hr-transport { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+#rail .hr-arrow { border: 1px solid color-mix(in srgb, currentColor 30%, transparent); width: 42px; height: 42px;
+  display: inline-grid; place-items: center; border-radius: 50%; background: transparent; font-size: 19px; line-height: 1; }
+#rail .hr-arrow:hover, #rail #hr-view:hover, #rail .hr-quiet:hover { background-color: color-mix(in srgb,currentColor 8%,transparent); }
+#rail #hr-pause { margin-right: 8px; }
+#rail #hr-back { position: absolute; top: 70px; left: 4%; z-index: 3; }
+#rail #hr-detail { position: absolute; z-index: 2; inset: max(22%,120px) 5% 12px auto; width: 31%; max-width: 510px; overflow-y: auto; scrollbar-width: thin; }
+#rail .hr-detail-inner { padding-bottom: 14px; }
+#rail .hr-detail-navigation { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+#rail .hr-detail-navigation #hr-count { font: 11px/1.2 monospace; letter-spacing: .12em; }
+#rail .hr-detail-navigation .hr-arrow { width: 35px; height: 35px; font-size: 16px; margin-left: 6px; }
+#rail #hr-product-name { font: normal clamp(34px,4.7vw,80px)/.95 Georgia,serif; letter-spacing: -.065em; }
+#rail #hr-price { margin-top: 13px; font-size: 16px; font-variant-numeric: tabular-nums; }
+#rail #hr-description { margin-top: 22px; max-width: 35ch; line-height: 1.5; font-size: 14px; }
+#rail fieldset { margin: 26px 0 0; padding: 0; border: 0; }
+#rail legend { margin: 0 0 10px; padding: 0; font-size: 12px; }
+#rail #hr-sizes { display: flex; gap: 6px; }
+#rail .hr-size { position: relative; }
+#rail .hr-size input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#rail .hr-size span { display: grid; place-items: center; width: 41px; height: 35px; border: 1px solid color-mix(in srgb,currentColor 27%,transparent); cursor: pointer; }
+#rail .hr-size input:checked + span { border-color: currentColor; box-shadow: inset 0 -3px; }
+#rail .hr-product-actions { display: flex; gap: 8px; margin-top: 18px; }
+#rail .hr-product-actions button { flex: 1; min-height: 43px; border: 1px solid color-mix(in srgb,currentColor 42%,transparent); border-radius: 2px; padding: 9px; background: transparent; }
+#rail .hr-product-actions #hr-add { background: var(--tone); color: var(--ground); }
+#rail #hr-feedback { min-height: 1.5em; margin-top: 7px; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) {
+  #rail *, #rail *::before, #rail *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
+}
+
+#rail .hr-mark { position:absolute; z-index:3; top:24px; left:4%; font:600 11px/1.3 var(--sans,Arial,sans-serif); letter-spacing:.18em; pointer-events:none; }
+#rail .hr-heading { pointer-events:none; }
+#rail #hr-demo-notice { font-size:11px; }
+#rail #hr-speed-control { display:flex; flex-direction:row; align-items:center; gap:8px; font-size:12px; }
+#rail #hr-speed { width:84px; accent-color:currentColor; }
+#rail #hr-sizes { flex-wrap:wrap; }
+#rail #hr-sizes input:disabled + span { opacity:.44; cursor:not-allowed; }
+#rail .hr-size span { min-width:41px; width:auto; padding-inline:6px; }
+#rail .hr-size input:focus-visible + span { outline:2px solid currentColor; outline-offset:2px; }
+#rail #hr-variant-field { display:flex; flex-direction:row; align-items:center; gap:10px; margin-block:12px 0; font-size:13px; }
+#rail #hr-variant-field select { color:var(--tone); background:var(--ground); border:1px solid currentColor; padding:7px 10px; max-width:min(100%, 240px); text-overflow:ellipsis; }
+#rail #hr-colour { font-size:13px; margin-top:8px; }
+#rail #hr-full { min-height:40px; margin-top:8px; text-decoration:underline; text-underline-offset:3px; }
+#rail #hr-add { font-weight:600; }
+#rail #hr-feedback { min-height:0; }
+#rail #hr-product-name, #rail .hr-tag { overflow-wrap:anywhere; }
+#rail .hr-item.hr-photo .hr-cloth { max-height:36svh; border-radius:2px; }
+#rail .hr-item.hr-photo .hr-wood { opacity:0; }
+@media (min-width:1500px) {
+  #rail #hr-detail { right:8%; }
+}
+@media (max-width:700px) {
+  #rail.hanging-room { height:max(720px, calc(100svh - 84px)); --rod-y:24%; --rail-width:clamp(150px,51vw,267px); }
+  #rail.hanging-room.hr-inspecting { --rod-y:13%; }
+  #rail .hr-mark { top:17px; left:18px; font-size:9px; }
+  #rail .hr-hanger { padding-top:11%; }
+  #rail .hr-beam::before, #rail .hr-beam::after { height:max(15px,calc(var(--rod-y) - 72px)); }
+  #rail #hr-rail-nav { left:18px; right:18px; bottom:22px; display:grid; gap:17px; }
+  #rail #hr-back { left:15px; top:39px; }
+  #rail #hr-detail { top:46%; left:0; right:0; bottom:16px; width:auto; max-width:none; padding:0 20px 12px; }
+  #rail .hr-detail-inner { margin:auto; max-width:520px; }
+  #rail .hr-detail-navigation { margin-bottom:4px; }
+  #rail .hr-detail-navigation .hr-arrow { width:38px; height:36px; }
+  #rail #hr-product-name { font-size:clamp(32px,8.3vw,45px); }
+  #rail #hr-price { margin-top:6px; }
+  #rail #hr-description { margin-top:9px; max-width:48ch; font-size:13px; }
+  #rail fieldset { margin-top:13px; }
+  #rail legend { margin-bottom:6px; }
+  #rail .hr-product-actions { margin-top:12px; }
+  #rail .hr-transport { flex-wrap:wrap; gap:5px; }
+  #rail #hr-speed-control { display:none; }
+  #rail .hr-size span { height:38px; }
+}

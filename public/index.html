@@ -11,7 +11,7 @@
   <link rel="stylesheet" href="/shop-v5.css">
   <link rel="stylesheet" href="/lookbook-v5.css">
   <link rel="stylesheet" href="/studio-v5.css">
-  <link rel="stylesheet" href="/rail-v5.css">
+  <link rel="stylesheet" href="/hanging-room.css">
   <link rel="stylesheet" href="/atelier.css">
   <link rel="stylesheet" href="/runway.css">
   <link rel="stylesheet" href="/experience.css">
@@ -24,7 +24,7 @@
   <script defer src="/shop-v5.js"></script>
   <script defer src="/lookbook-v5.js"></script>
   <script defer src="/studio-v5.js"></script>
-  <script defer src="/rail-v5.js"></script>
+  <script defer src="/hanging-room.js"></script>
   <script defer src="/atelier.js"></script>
   <script defer src="/runway.js"></script>
   <script defer src="/experience.js"></script>
@@ -36,7 +36,9 @@
     <nav aria-label="Main navigation">
       <a href="#categories">Collections</a>
       <a href="#runway">Archive</a>
-      <a href="#rail">The rail</a>
+      <a href="#rail">Hanging Room</a>
+      <a href="/wardrobe">Wardrobe</a>
+      <a href="/fitting-room">Fitting Room</a>
     </nav>
     <div class="nav-actions">
       <button id="search" type="button" aria-label="Search the collection">Search</button>
@@ -130,7 +132,48 @@
 
     <section id="studio" class="studio section chapter"><div class="section-head"><div><p class="kicker">Colour & texture</p><h2 data-collection="studio">Colour studio</h2></div><p>Open a colour to see the piece in a different light.</p></div><div id="studioGrid" class="studio-grid"></div></section>
 
-    <section id="rail" class="rail section chapter"><div class="section-head"><div><p class="kicker">Pieces in motion</p><h2 data-collection="rail">The rail</h2></div><div class="rail-tools"><label class="rail-speed">Rail speed <input id="railSpeed" type="range" min="25" max="140" step="5" value="75"><span id="railSpeedValue">75 px/s</span></label><button id="railPause" class="outline" type="button">Pause movement Ⅱ</button></div></div><div class="rail-stage" id="railStage"><div class="rail-background">The <i>wardrobe.</i></div><div class="rail-line"></div><div id="railTrack"></div><div class="rail-floor"></div></div><div class="rail-footer"><span>Drag or swipe · Tab to browse · Enter to inspect</span><span id="railState">● MOVING</span></div></section>
+    <section id="rail" class="hanging-room chapter" aria-labelledby="hanging-title">
+      <div class="hr-mark">FORM FOUR / PIECES IN MOTION</div>
+      <div class="hr-stage" id="hr-stage" role="group" aria-label="Interactive garment rail">
+        <div class="hr-beam" aria-hidden="true"></div>
+        <div class="hr-back-type" aria-hidden="true"></div>
+        <div id="hr-pieces"></div>
+      </div>
+      <div id="hr-rail-nav">
+        <div class="hr-heading">
+          <h2 id="hanging-title">The Hanging Room.</h2>
+          <p id="hr-guidance">Drag the rail or use the arrows. Select a garment to inspect.</p>
+          <p id="hr-demo-notice" hidden>Generated study · display only.</p>
+        </div>
+        <div class="hr-transport">
+          <label id="hr-speed-control">Speed <input id="hr-speed" type="range" min="25" max="140" step="5" value="75" aria-label="Rail speed"></label>
+          <button id="hr-pause" class="hr-quiet" type="button" aria-pressed="false">Pause rail</button>
+          <button class="hr-arrow" id="hr-rail-prev" type="button" aria-label="Previous garment on rail">←</button>
+          <button class="hr-arrow" id="hr-rail-next" type="button" aria-label="Next garment on rail">→</button>
+        </div>
+      </div>
+      <button id="hr-back" class="hr-quiet" type="button" hidden>← All garments</button>
+      <div id="hr-detail" role="region" aria-labelledby="hr-product-name" hidden>
+        <div class="hr-detail-inner">
+          <div class="hr-detail-navigation">
+            <span id="hr-count"></span>
+            <div><button class="hr-arrow" id="hr-prev" type="button" aria-label="Inspect previous garment">←</button><button class="hr-arrow" id="hr-next" type="button" aria-label="Inspect next garment">→</button></div>
+          </div>
+          <h3 id="hr-product-name" tabindex="-1"></h3>
+          <p id="hr-price"></p>
+          <p id="hr-description"></p>
+          <p id="hr-colour"></p>
+          <label id="hr-variant-field">Colour <select id="hr-variant"></select></label>
+          <fieldset id="hr-size-field"><legend>Choose size</legend><div id="hr-sizes"></div></fieldset>
+          <div class="hr-product-actions">
+            <button id="hr-view" type="button">On model</button>
+            <button id="hr-add" type="button">Add to bag</button>
+          </div>
+          <button id="hr-full" class="hr-quiet" type="button">Full details ↗</button>
+          <p id="hr-feedback" role="status"></p>
+        </div>
+      </div>
+    </section>
 
     <section class="closing-note chapter" aria-label="Closing campaign"><div class="closing-image"><img src="https://images.pexels.com/photos/28593649/pexels-photo-28593649/free-photo-of-fashion-editorial-modern-style-in-studio.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1300" alt="Licensed editorial fashion portrait by David Mosquera on Pexels; model is not FORM FOUR talent or an endorser" loading="lazy"></div><div class="closing-copy"><p class="kicker">The last frame</p><h2>Clothing in <i>motion.</i></h2><a href="#shop" class="outline link">Return to the collection <span aria-hidden="true">↑</span></a><small>Editorial stock image by David Mosquera / Pexels · The pictured model does not endorse FORM FOUR.</small></div></section>
   </main>
