@@ -10,6 +10,7 @@
   const compact = matchMedia('(max-width: 700px)');
   const wrap = (n, length) => ((n % length) + length) % length;
   const hex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
+  const sceneImage = path => typeof path === 'string' && /^\/scene-media\/[0-9a-f]{48}$/.test(path);
   const synthetic = [
     ['Ecru Field Shirt', 'Ecru', '#e8dfc9'], ['Oxblood Camp Shirt', 'Oxblood', '#662c3c'],
     ['Carbon Print Tee', 'Carbon', '#28272d'], ['Sage Stripe Shirt', 'Sage', '#65755d'],
@@ -19,7 +20,8 @@
     shirt:'/scene-demo/shirt-' + (i + 1) + '.webp',
     model:'/scene-demo/model-' + (i + 1) + '.webp'
   }));
-  let goods = [], nodes = [], signature = '', currency = 'INR';
+  let goods = [], nodes = [], signature = '', currency = 'INR', sceneData;
+  const failedMedia = new Set();
   let width = 1, height = 1, itemWidth = 1, stride = 1;
   let position = 1.12, drift = 0, destination = null, active = null;
   let speed = Number($('speed').value), paused = false, hovered = null, zoomed = false, onModel = false;
@@ -51,40 +53,27 @@
   function piece(g, i) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'hr-item' + (g.photo ? ' hr-photo' : '');
+    button.className = 'hr-item';
     button.dataset.product = g.id;
     button.setAttribute('aria-label', 'Inspect ' + g.name);
     button.innerHTML = '<span class="hr-armature"><span class="hr-hanger"><span class="hr-wood"></span></span></span><span class="hr-tag"></span>';
     const armature = button.firstElementChild;
     button.lastElementChild.textContent = g.name;
-    const art = () => garment({...g.product, name:g.name, image:'', color:g.ground});
-    let usedCataloguePhoto = !g.product?.image || g.product.image === g.shirt;
-    const useIllustration = () => {
-      if (!usedCataloguePhoto) {
-        usedCataloguePhoto = true;
-        button.classList.add('hr-photo');
-        cloth.src = g.product.image;
-        return;
-      }
-      const fallback = art();
-      fallback.className = 'hr-cloth'; fallback.alt = ''; fallback.draggable = false;
-      cloth.replaceWith(fallback);
-      button.classList.remove('hr-photo');
-      button.classList.add('hr-illustration');
-      button.setAttribute('aria-label', 'Inspect ' + g.name + ' · garment illustration');
-      if (active === i) $('feedback').textContent = 'Product image unavailable. Showing a garment illustration.';
+    const unavailable = image => {
+      if (!button.isConnected || !g.product || failedMedia.has(image)) return;
+      failedMedia.add(image);
+      update(sceneData);
     };
-    const cloth = makeImage('hr-cloth', g.shirt, useIllustration);
-    armature.append(cloth);
-    if (!g.shirt) useIllustration();
-    if (g.model) {
-      const worn = makeImage('hr-worn', g.model, () => {
-        if (current()?.id !== g.id) return;
-        onModel = false; updateView();
-      });
-      worn.addEventListener('load', () => { if(active === i) updateView(); });
-      armature.append(worn);
-    }
+    const node = {button, armature, angle:0, x:null, scale:1, alpha:1, shown:null, artHeight:1};
+    const cloth = makeImage('hr-cloth', g.shirt, () => unavailable(g.shirt));
+    cloth.addEventListener('load', () => {
+      if (!button.isConnected) return;
+      node.artHeight = armature.offsetHeight || itemWidth;
+      start();
+    });
+    const worn = makeImage('hr-worn', g.model, () => unavailable(g.model));
+    worn.addEventListener('load', () => { if (button.isConnected && active === i) updateView(); });
+    armature.append(cloth, worn);
     button.addEventListener('click', () => {
       if (dragged) return;
       if (active === i) { zoomed = !zoomed; updateView(); }
@@ -95,7 +84,7 @@
     });
     button.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hovered = i; start(); } });
     button.addEventListener('pointerleave', () => { hovered = null; start(); });
-    return {button, armature, angle:0, x:null, scale:1, alpha:1, shown:null, artHeight:1};
+    return node;
   }
   function measure() {
     if (!nodes.length) return;
@@ -116,6 +105,7 @@
   function draw(dt, snap = false) {
     const selected = active !== null;
     const mobile = compact.matches;
+    const demo = goods === synthetic;
     const focusX = width * (mobile ? .5 : .38);
     const follow = reduced.matches || snap ? 1 : 1 - Math.exp(-dt * 10);
     const centered = nodes.length ? wrap(Math.round(destination ?? position), nodes.length) : 0;
@@ -126,7 +116,8 @@
       const x = selected ? focusX + rel * width * (mobile ? .92 : .51) : overviewX(i);
       let scale = 1;
       if (focused) {
-        const available = height * (mobile ? (onModel ? .26 : .34) : (onModel ? .49 : .57));
+        const mobilePortion = demo ? (onModel ? .30 : .35) : (onModel ? .26 : .34);
+        const available = height * (mobile ? mobilePortion : (onModel ? .49 : .57));
         scale = Math.min(available / node.artHeight, (mobile ? .69 : .36) * width / itemWidth);
         if (zoomed) scale *= mobile ? 1.11 : 1.19;
       }
@@ -137,7 +128,8 @@
       node.alpha += (alpha - node.alpha) * follow;
       const yaw = reduced.matches ? 0 : hovered === i && !selected && !pointer ? -78 : 0;
       node.angle += (yaw - node.angle) * follow;
-      const swing = reduced.matches || selected ? 0 : Math.max(-6, Math.min(6, drift * 1.3)) + Math.sin(position * .9 + i * .8) * 1.25;
+      const sway = demo ? 0 : Math.sin(position * .9 + i * .8) * 1.25;
+      const swing = reduced.matches || selected ? 0 : Math.max(-6, Math.min(6, drift * 1.3)) + sway;
       const shown = focused || (node.alpha > .01 && node.x > -itemWidth && node.x < width + itemWidth);
       if (shown !== node.shown) {
         node.button.style.visibility = shown ? 'visible' : 'hidden';
@@ -171,7 +163,7 @@
       } else if (Math.abs(drift) > .012) {
         position = wrap(position + drift * dt, nodes.length);
         drift *= Math.exp(-dt * 5.3);
-      } else if (autoplay()) position = wrap(position + dt * speed / stride,nodes.length);
+      } else if (autoplay()) position = wrap(position + dt * (goods === synthetic ? .21 : speed / stride),nodes.length);
     }
     draw(dt);
     if (settling || destination !== null || (active === null && Math.abs(drift) > .012) || autoplay()) start();
@@ -231,12 +223,12 @@
     $('product-name').textContent = g.name;
     $('price').textContent = p ? money(p.price,currency) : '';
     $('count').textContent = String(active % goods.length + 1).padStart(2,'0') + ' / ' + String(goods.length).padStart(2,'0');
-    $('description').textContent = p?.description || (g.sample ? 'Generated study · display only.' : '');
-    $('feedback').textContent = nodes[active].button.classList.contains('hr-illustration') ? 'Garment illustration' : '';
+    $('description').textContent = p?.description || 'Demonstration only · not for sale.';
+    $('feedback').textContent = '';
     const variants = p?.group_id ? goods.filter(x => x.product?.group_id === p.group_id && x.sample === g.sample) : [g];
     $('variant-field').hidden = variants.length < 2;
     $('variant').replaceChildren(...variants.map(x => new Option(x.colour || x.name, x.id, false, x === g)));
-    $('colour').hidden = variants.length > 1;
+    $('colour').hidden = !p || variants.length > 1;
     $('colour').textContent = g.colour;
     const sizes = Object.entries(p?.stock || {});
     const available = sizes.some(([,quantity]) => quantity > 0);
@@ -286,20 +278,17 @@
   function cycle(dir) {
     if (goods.length > 1) inspect(active + dir, false);
   }
-  function update({products, scenes, settings}) {
-    const stockById = new Map(products.filter(p=>p.active !== false && p.active !== 0).map(p => [p.id,p]));
-    const sceneRows = (scenes?.garments || []).filter(row=>stockById.has(row.productId));
-    const metadata = new Map(sceneRows.map(row => [row.productId,row]));
-    const displayed = new Set([...metadata.keys(), ...products.filter(p=>p.collection === 'rail' && stockById.has(p.id)).map(p=>p.id)]);
-    const variants = new Set([...displayed].map(id=>stockById.get(id).group_id).filter(Boolean));
-    for (const p of stockById.values()) if (p.group_id && variants.has(p.group_id) && !p.id.startsWith('demo-')) displayed.add(p.id);
-    const ready = [...displayed].map(id=>{
-      const p = stockById.get(id);
-      const row = metadata.get(id);
-      const sample = p.id.startsWith('demo-');
-      return {id, name:p.name, product:p, colour:p.colour_name || '', ground:hex(row?.background,hex(p.color,'#d7c5ae')),
-              sample, shirt:row?.cutout || p.image || '', model:row?.model || '', photo:!!p.image && !row?.cutout};
-    });
+  function update(data) {
+    sceneData = data;
+    const {products, scenes, settings} = data;
+    const catalogue = new Map(products.filter(p => p.active !== false && p.active !== 0 && !p.id.startsWith('demo-')).map(p => [p.id,p]));
+    const ready = [];
+    // The hanger and worn views are a matched pair. Ordinary product photos belong in the shop.
+    for (const {productId, cutout, model, background} of scenes?.garments || []) {
+      const p = catalogue.get(productId);
+      if (!p || !sceneImage(cutout) || !sceneImage(model) || failedMedia.has(cutout) || failedMedia.has(model)) continue;
+      ready.push({id:p.id, name:p.name, product:p, colour:p.colour_name || '', ground:hex(background,hex(p.color,'#d7c5ae')), shirt:cutout, model});
+    }
     const next = ready.length ? ready : synthetic;
     const key = JSON.stringify([settings?.currency,next]);
     if (signature === key) return;
@@ -312,8 +301,12 @@
     leave(false);
     goods = next;
     hovered = null; pointer = null; drift = 0; destination = null;
-    $('demo-notice').hidden = ready.length > 0;
-    const count = Math.ceil(7 / goods.length) * goods.length;
+    const demo = goods === synthetic;
+    room.classList.toggle('hr-demo', demo);
+    $('demo-notice').hidden = !demo;
+    $('demo-shop').hidden = !demo;
+    $('demo-detail-shop').hidden = !demo;
+    const count = demo ? goods.length : Math.ceil(7 / goods.length) * goods.length;
     nodes = Array.from({length:count}, (_,i) => piece(goods[i % goods.length],i));
     $('pieces').replaceChildren(...nodes.map(node=>node.button));
     const center = goods.findIndex(g=>g.id === centerId);
