@@ -110,6 +110,21 @@ test('interrupted leases can resume, stale leases and results cannot mutate a ne
   assert.equal(row().approved,null);
 });
 
+test('job settings enforce unbenchmarked resolution limits and report local generation timing',async()=>{
+  const {admin,guest,row,operation,runner,reference}=await fixture();
+  assert.equal((await admin(studio+'reference',reference)).status,200);
+  assert.equal((await admin(studio+'queue',{...operation(),resolution:'768x1152',seed:7})).status,409);
+  assert.equal((await admin(studio+'queue',{...operation(),resolution:'384x576',seed:-1})).status,400);
+  const queued=await admin(studio+'queue',{...operation(),resolution:'512x768',seed:123456});
+  assert.equal(queued.status,200);assert.equal(queued.out.resolution,'512x768');assert.equal(queued.out.seed,123456);
+  const {out:{job}}=await runner('claim');assert.equal(job.resolution,'512x768');assert.equal(job.seed,123456);
+  assert.equal((await runner('heartbeat',{job:job.job,lease:job.lease,stage:'rendering'})).status,200);
+  const during=(await admin(studio+'list')).out.products[0];assert.equal(during.stage,'rendering');assert.ok(during.started_at);
+  assert.equal((await runner('complete',{job:job.job,lease:job.lease,data:png})).status,200);
+  const finished=(await admin(studio+'list')).out.products[0];assert.equal(finished.stage,'complete');assert.ok(finished.duration_ms>=0);
+  assert.equal(row().status,'review');
+});
+
 test('old schema serves the storefront and migration upgrades without altering existing products',async()=>{
   const {e,admin,guest,draft}=await fixture();
   e.db.exec('DROP TABLE studio_products; DROP TABLE studio_models');
@@ -120,4 +135,16 @@ test('old schema serves the storefront and migration upgrades without altering e
   e.db.exec(readFileSync(new URL('../migrations/0009_ai_studio.sql',import.meta.url),'utf8'));
   assert.equal((await guest('store')).out.products[0].image,draft.image);
   assert.deepEqual((await admin(studio+'list')).out.products,[]);
+});
+
+test('missing job migration does not hide already approved studio images',async()=>{
+ const {e,admin,guest,operation}=await fixture();
+ assert.equal((await admin(studio+'manual',{...operation(),rights:true,data:png})).status,200);
+ const image=(await guest('store')).out.products[0].image;
+ e.db.exec('DROP TABLE studio_job_details');
+ assert.equal((await guest('store')).out.products[0].image,image);
+ assert.equal((await guest(image)).status,200);
+ assert.equal((await admin(studio+'list')).status,409);
+ assert.equal((await admin('admin/upgrade',{})).status,200);
+ assert.equal((await admin(studio+'list')).status,200);
 });

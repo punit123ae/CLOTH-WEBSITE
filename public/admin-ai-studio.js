@@ -17,7 +17,7 @@ function studioUpload({label,rights,labelSubmit,remove=false,send,reload}){
     event.preventDefault();if(save.disabled)return;save.disabled=true;info.textContent='Preparing image…';
     try{
       const {blob,status}=await prepareProductImage(file.files[0],{fit:false,remove:remove&&cleanup.checked});
-      if(remove&&cleanup.checked&&status.includes('kept original')){info.textContent=status+'. Use a prepared image or uncheck background removal.';return}
+      if(remove&&cleanup.checked&&(status.includes('kept original')||status.includes('kept unchanged'))){info.textContent=status+'. Use a prepared image or uncheck background removal.';return}
       if(remove&&cleanup.checked&&!await ask({title:'Publish this prepared image?',text:status+'. This will replace the live studio image.',ok:'Publish'})){info.textContent='Not published.';return}
       const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Could not read the selected image'));reader.readAsDataURL(blob)});
       await send(data);toast('Image saved');await reload();
@@ -43,12 +43,27 @@ async function renderAIStudio(){
       const job={productId:product.id,version:record?.version??product.version,job:record?.job??null};
       const controls=box('row');
       const mutate=(label,action,options={})=>{
-        const button=btn(label,async()=>{button.disabled=true;try{if(options.confirm&&!await ask(options.confirm))return;await studioApi(action,{...job,rights:options.rights===true});toast(options.message);await loadStudio()}catch(error){toast(error.message)}finally{button.disabled=false}},'btn');
+        const button=btn(label,async()=>{button.disabled=true;try{if(options.confirm&&!await ask(options.confirm))return;const settings=action==='queue'?{resolution:resolution.value,...(seed.value===''?{}:{seed:Number(seed.value)})}:{};await studioApi(action,{...job,...settings,rights:options.rights===true});toast(options.message);await loadStudio()}catch(error){toast(error.message)}finally{button.disabled=false}},'btn');
         controls.append(button);
       };
       const status=el('p',studioLabels[record?.status||'idle'],'notice');status.setAttribute('role','status');
       details.append(status,el('p',record?.gender&&record?.category?`${record.gender} · ${record.category} · ${record.attempts} processing attempt(s)`:'Choose the model and garment category in the product editor.','muted'));
+      if(record?.status==='processing'){
+        const stage=record.stage==='rendering'?'Local model inference':record.stage==='preparing'?'Preparing local inputs':'Waiting for runner';
+        const elapsed=record.started_at?Math.max(0,Math.floor((Date.now()-record.started_at)/1000)):0;
+        details.append(el('p',`${stage}${elapsed?` · ${elapsed}s elapsed`:''}`,'muted'));
+      }
+      if(record?.duration_ms!=null)details.append(el('p',`Generation duration: ${(record.duration_ms/1000).toFixed(1)}s`,'muted'));
+      if(record?.job)details.append(el('p',`Resolution ${record.resolution} · seed ${record.seed}`,'muted'));
       if(record?.error)details.append(el('p',record.error,'muted'));
+      const enabledResolutions=new Set(data.enabledResolutions||['384x576']);
+      const resolutionNames={'384x576':'384 × 576','512x768':'512 × 768','768x1152':'768 × 1152'};
+      const resolutionOptions=(data.resolutions||['384x576','512x768','768x1152']).map(value=>[value,`${resolutionNames[value]} · ${enabledResolutions.has(value)?'available':'local benchmark required'}`]);
+      const initialResolution=enabledResolutions.has(record?.resolution)?record.resolution:'384x576';
+      const [resolutionLabel,resolution]=select('Output resolution',resolutionOptions,initialResolution);
+      for(const option of [...resolution.options])if(!enabledResolutions.has(option.value)){option.disabled=true;option.title='Enable only after a successful benchmark on the target Windows PC.'}
+      const [seedLabel,seed]=field('Seed (optional)','number','');seed.min=0;seed.max=2147483647;seed.step=1;seed.placeholder='Random for each queued run';
+      details.append(box('two',resolutionLabel,seedLabel),el('p','512 × 768 passed a single local benchmark; use 384 × 576 for lower memory pressure. 768 × 1152 remains locked. Review every result.','muted'));
       if(record?.approved)details.append(el('p','Approved imagery is assigned to this product. Hidden products remain private.','muted'));
       if(record?.status==='review'&&record.candidate){
         details.append(studioImage(studioHref('candidate',{productId:product.id,job:record.job}),'Unpublished dressing result'));

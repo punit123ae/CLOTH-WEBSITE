@@ -15,6 +15,10 @@ const upload=/^\/uploads\/([a-f0-9]{48})$/;
 const genders=['male','female'], categories=['upper','lower','full','footwear'];
 const imageTypes=['image/jpeg','image/png','image/webp'];
 const leaseSeconds=300, maxAttempts=3;
+const enabledResolutions=['384x576','512x768']; // Both completed a local single-image benchmark; HD remains optional.
+const supportedResolutions=['384x576','512x768','768x1152'];
+const randomSeed=()=>randomBytes(4).readUInt32BE(0)&0x7fffffff;
+const stampMs=()=>Date.now();
 const versionMatches='EXISTS (SELECT 1 FROM products p WHERE p.id=studio_products.product_id AND p.version=studio_products.product_version)';
 const isKey=value=>typeof value==='string'&&key.test(value);
 const imageUrl=asset=>'/studio-image/'+asset;
@@ -22,6 +26,7 @@ const imageUrl=asset=>'/studio-image/'+asset;
 export async function studioAvailable(e){
   return (await all(e,"SELECT name FROM sqlite_master WHERE type='table' AND name IN ('studio_products','studio_models')")).length===2;
 }
+async function studioJobsAvailable(e){return await studioAvailable(e)&&Boolean(await first(e,"SELECT name FROM sqlite_master WHERE type='table' AND name='studio_job_details'"))}
 export function studioPreference(e,d,productId){
   if(d.studio===undefined)return null;
   const {gender,category}=d.studio||{};
@@ -60,15 +65,18 @@ export async function applyStudioImages(e,products){
 }
 
 export async function studioAdmin(e,action,d){
-  require(await studioAvailable(e),'Apply database migration 0009 to enable AI Studio',409);
+  require(await studioJobsAvailable(e),'Apply database migrations 0009 and 0010 to enable AI Studio',409);
   const time=stamp();
   if(action==='list'){
     const models=(await all(e,'SELECT gender FROM studio_models')).map(row=>row.gender);
     const products=await all(e,`SELECT s.product_id,s.gender,s.category,s.job,s.status,s.attempts,s.error,
       s.candidate IS NOT NULL AS candidate,s.approved IS NOT NULL AND s.approved_source=p.image AS approved,
-      s.product_version IS NOT p.version AS stale,s.expires,p.version
-      FROM studio_products s JOIN products p ON p.id=s.product_id`);
-    return {models,products:products.map(({expires,...p})=>({...p,status:p.status==='processing'&&expires<=time?(p.attempts>=maxAttempts?'failed':'queued'):p.status})),runnerConfigured:/^[a-f0-9]{64}$/.test(e.STUDIO_WORKER_TOKEN||'')};
+      s.product_version IS NOT p.version AS stale,s.expires,p.version,
+      COALESCE(jd.resolution,'384x576') AS resolution,jd.seed,jd.started_at,jd.duration_ms,
+      COALESCE(jd.stage,s.status) AS stage
+      FROM studio_products s JOIN products p ON p.id=s.product_id
+      LEFT JOIN studio_job_details jd ON jd.job=s.job`);
+    return {models,products:products.map(({expires,...p})=>({...p,status:p.status==='processing'&&expires<=time?(p.attempts>=maxAttempts?'failed':'queued'):p.status})),runnerConfigured:/^[a-f0-9]{64}$/.test(e.STUDIO_WORKER_TOKEN||''),resolutions:supportedResolutions,enabledResolutions};
   }
   if(action==='model-image'||action==='reference'){
     require(genders.includes(d.gender),'Unknown model slot');
@@ -99,13 +107,22 @@ export async function studioAdmin(e,action,d){
     require(input&&imageTypes.includes((await first(e,'SELECT type FROM media WHERE id=?',input))?.type),'Upload an original garment photo first',409);
     const model=await first(e,'SELECT asset FROM studio_models WHERE gender=?',row.gender);
     require(model,'Upload the selected adult reference model first',409);
+    const resolution=d.resolution??'384x576';
+    require(supportedResolutions.includes(resolution),'Choose a supported resolution');
+    require(enabledResolutions.includes(resolution),'This resolution is locked until it passes a benchmark on the local PC',409);
+    const seed=d.seed===undefined||d.seed===''?randomSeed():d.seed;
+    require(Number.isSafeInteger(seed)&&seed>=0&&seed<=2147483647,'Seed must be an integer from 0 to 2147483647');
     const job=id();
-    const result=await sql(e,`UPDATE studio_products SET job=?,status='queued',source=?,reference=?,job_gender=gender,
-      job_category=category,product_version=?,lease=NULL,expires=0,attempts=0,candidate=NULL,error=NULL,updated=?
-      WHERE product_id=? AND job IS ? AND gender=? AND category=? AND (status NOT IN ('queued','processing') OR (status='processing' AND expires<=? AND attempts>=?))
-      AND EXISTS(SELECT 1 FROM products WHERE id=? AND version=?)`,job,product.image,model.asset,product.version,time,product.id,row.job,row.gender,row.category,time,maxAttempts,product.id,product.version).run();
-    require(result.meta.changes,'A job is already waiting or processing, or the product changed',409);
-    return {job};
+    const result=await e.DB.batch([
+      sql(e,`UPDATE studio_products SET job=?,status='queued',source=?,reference=?,job_gender=gender,
+        job_category=category,product_version=?,lease=NULL,expires=0,attempts=0,candidate=NULL,error=NULL,updated=?
+        WHERE product_id=? AND job IS ? AND gender=? AND category=? AND (status NOT IN ('queued','processing') OR (status='processing' AND expires<=? AND attempts>=?))
+        AND EXISTS(SELECT 1 FROM products WHERE id=? AND version=?)`,job,product.image,model.asset,product.version,time,product.id,row.job,row.gender,row.category,time,maxAttempts,product.id,product.version),
+      sql(e,`INSERT INTO studio_job_details(job,resolution,seed,stage)
+        SELECT ?,?,?,'queued' WHERE changes()=1`,job,resolution,seed)
+    ]);
+    require(result[0].meta.changes,'A job is already waiting or processing, or the product changed',409);
+    return {job,seed,resolution};
   }
   require(['approve','manual','restore'].includes(action),'Unknown studio action',404);
   if(action!=='restore')require(d.rights===true,'Confirm commercial usage rights before publishing');
@@ -129,15 +146,23 @@ export async function studioAdmin(e,action,d){
 }
 
 export async function studioRunner(e,action,d){
-  require(await studioAvailable(e),'AI Studio migration required',409);
-  const time=stamp();
+  require(await studioJobsAvailable(e),'Apply database migration 0010 to enable AI Studio job settings',409);
+  const time=stamp(),now=stampMs();
   if(action==='claim'){
     await sql(e,`UPDATE studio_products SET status='failed',lease=NULL,expires=0,error='The runner repeatedly went offline.'
       WHERE status='processing' AND expires<=? AND attempts>=?`,time,maxAttempts).run();
     const row=await first(e,`UPDATE studio_products SET status='processing',lease=?,expires=?,attempts=attempts+1,updated=?
       WHERE product_id=(SELECT product_id FROM studio_products WHERE status='queued' OR (status='processing' AND expires<=?) ORDER BY updated,product_id LIMIT 1)
       RETURNING job,lease,job_gender AS gender,job_category AS category`,id(),time+leaseSeconds,time,time);
-    return {job:row,leaseSeconds};
+    if(!row)return {job:null,leaseSeconds};
+    await sql(e,`UPDATE studio_job_details SET stage='preparing',started_at=NULL,duration_ms=NULL WHERE job=? AND EXISTS(SELECT 1 FROM studio_products WHERE job=? AND lease=? AND status='processing' AND expires>?)`,row.job,row.job,row.lease,stamp()).run();
+    let settings=await first(e,'SELECT resolution,seed FROM studio_job_details WHERE job=?',row.job);
+    if(!settings){
+      await sql(e,`INSERT OR IGNORE INTO studio_job_details(job,resolution,seed,stage) VALUES(?,'384x576',?,'preparing')`,row.job,randomSeed()).run();
+      settings=await first(e,'SELECT resolution,seed FROM studio_job_details WHERE job=?',row.job);
+    }
+    if(!await first(e,`SELECT 1 FROM studio_products WHERE job=? AND lease=? AND status='processing' AND expires>?`,row.job,row.lease,stamp()))return {job:null,leaseSeconds};
+    return {job:{...row,...settings},leaseSeconds};
   }
   require(isKey(d.job)&&isKey(d.lease),'Invalid job lease',403);
   const active="job=? AND lease=? AND status='processing' AND expires>?";
@@ -148,15 +173,21 @@ export async function studioRunner(e,action,d){
     return getAsset(e,action==='model'?'studio:'+row.reference:upload.exec(row.source)?.[1]);
   }
   let result;
-  if(action==='heartbeat')result=await sql(e,`UPDATE studio_products SET expires=? WHERE ${active}`,time+leaseSeconds,...args).run();
-  else if(action==='fail'){
-    const error={engine:'Dressing engine failed. Check the local runner log.',input:'Could not read the job input images.',output:'Dressing engine did not produce a valid image.'}[d.reason];
+  if(action==='heartbeat'){
+    const stage=d.stage??null;
+    require(stage===null||['preparing','rendering'].includes(stage),'Invalid runner stage');
+    const updates=[sql(e,`UPDATE studio_products SET expires=? WHERE ${active}`,time+leaseSeconds,...args)];
+    if(stage)updates.push(sql(e,`UPDATE studio_job_details SET stage=?,started_at=CASE WHEN ?='rendering' THEN COALESCE(started_at,?) ELSE started_at END WHERE job=? AND changes()=1`,stage,stage,now,d.job));
+    [result]=await e.DB.batch(updates);
+  }else if(action==='fail'){
+    const error={engine:'Local model adapter failed. Check its local log.',input:'Could not read the job input images.',output:'Local adapter did not produce a valid PNG.'}[d.reason];
     require(typeof error==='string','Invalid failure reason');
-    result=await sql(e,`UPDATE studio_products SET status='failed',error=?,lease=NULL,expires=0,updated=? WHERE ${active}`,error,time,...args).run();
+    [result]=await e.DB.batch([sql(e,`UPDATE studio_products SET status='failed',error=?,lease=NULL,expires=0,updated=? WHERE ${active}`,error,time,...args),sql(e,`UPDATE studio_job_details SET stage='failed',duration_ms=CASE WHEN started_at IS NULL THEN NULL ELSE MAX(0,?-started_at) END WHERE job=? AND changes()=1`,now,d.job)]);
   }else if(action==='complete'){
     require(await first(e,`SELECT 1 FROM studio_products WHERE ${active}`,...args),'Job lease no longer active',409);
     const candidate=await saveAsset(e,d.data);
-    result=await sql(e,`UPDATE studio_products SET status='review',candidate=?,lease=NULL,expires=0,error=NULL,updated=? WHERE ${active}`,candidate,stamp(),d.job,d.lease,stamp()).run();
+    const finished=stamp();
+    [result]=await e.DB.batch([sql(e,`UPDATE studio_products SET status='review',candidate=?,lease=NULL,expires=0,error=NULL,updated=? WHERE ${active}`,candidate,finished,d.job,d.lease,finished),sql(e,`UPDATE studio_job_details SET stage='complete',duration_ms=CASE WHEN started_at IS NULL THEN NULL ELSE MAX(0,?-started_at) END WHERE job=? AND changes()=1`,stampMs(),d.job)]);
   }else throw new StudioError('Unknown runner action',404);
   require(result.meta.changes,'Job lease no longer active',409);
   return {saved:true};

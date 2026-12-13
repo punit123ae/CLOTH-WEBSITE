@@ -1,6 +1,7 @@
 import argparse
 import base64
 import json
+import os
 import re
 import subprocess
 import sys
@@ -44,39 +45,71 @@ def client(config):
     return call
 
 
-def read_output(path):
+def read_output(path, resolution):
     if not path.is_file() or path.is_symlink():
         return None
     with path.open("rb") as output:
         photo = output.read(MAX_IMAGE + 1)
-    return photo if 12 < len(photo) <= MAX_IMAGE and photo.startswith(b"\x89PNG\r\n\x1a\n") else None
+    if not (24 <= len(photo) <= MAX_IMAGE and photo.startswith(b"\x89PNG\r\n\x1a\n")):
+        return None
+    expected = tuple(map(int, resolution.split("x")))
+    try:
+        from PIL import Image
+        from io import BytesIO
+        with Image.open(BytesIO(photo)) as image:
+            if image.format != "PNG" or image.size != expected:
+                return None
+            image.load()
+    except (OSError, ValueError, ImportError):
+        return None
+    return photo
 
 
 def process(call, engine, job, timeout):
     ticket = {"job": job["job"], "lease": job["lease"]}
     if (not all(isinstance(key, str) and JOB_KEY.fullmatch(key) for key in ticket.values())
             or job["gender"] not in ("male", "female")
-            or job["category"] not in ("upper", "lower", "full", "footwear")):
+            or job["category"] not in ("upper", "lower", "full", "footwear")
+            or job.get("resolution") not in ("384x576", "512x768")
+            or type(job.get("seed")) is not int or not 0 <= job["seed"] <= 2147483647):
         raise ValueError("Invalid job response.")
     extensions = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
     with tempfile.TemporaryDirectory(prefix="form-four-") as folder:
         work = Path(folder)
         inputs = []
         try:
+            call("heartbeat", {**ticket, "stage": "preparing"})
             for purpose in ("model", "garment"):
                 image, kind = call(purpose, ticket, image=True)
+                if kind not in extensions:
+                    raise ValueError("Unsupported image type from server.")
                 path = work / (purpose + extensions[kind])
                 path.write_bytes(image)
                 inputs.append(str(path))
+        except urllib.error.URLError:
+            raise  # Network loss must leave the lease recoverable for the next runner cycle.
         except (OSError, ValueError, KeyError):
             call("fail", {**ticket, "reason": "input"})
             return
         output = work / "result.png"
-        call("heartbeat", ticket)
+        call("heartbeat", {**ticket, "stage": "rendering"})
         command = [sys.executable, "-I", str(engine), "--model", inputs[0], "--garment", inputs[1],
                    "--output", str(output), "--gender", job["gender"], "--category", job["category"]]
+        print(f"Starting local job: {job['category']} {job['resolution']} seed {job['seed']}", flush=True)
+        child_env = os.environ.copy()
+        child_env.update({
+            "FORM_FOUR_RESOLUTION": job["resolution"],
+            "FORM_FOUR_SEED": str(job["seed"]),
+            "FORM_FOUR_DRESSING_BRIEF": (
+                "Replace only the requested garment on the supplied adult model. Preserve exact source garment "
+                "colour, fabric texture, weave, print, pattern, buttons, pockets, collar, seams and stitching. "
+                "Keep the model identity, face, body, pose, proportions, background, lighting and all unaffected "
+                "clothing unchanged. Do not beautify, recolour, redesign, add accessories, or alter the scene. "
+                "Use the garment image as the sole source of garment appearance."
+            ),
+        })
         try:
-            with subprocess.Popen(command, cwd=work, stdin=subprocess.DEVNULL) as child:
+            with subprocess.Popen(command, cwd=work, stdin=subprocess.DEVNULL, env=child_env) as child:
                 started = time.monotonic()
                 try:
                     while child.poll() is None:
@@ -89,7 +122,14 @@ def process(call, engine, job, timeout):
                             call("heartbeat", ticket)
                 finally:
                     if child.poll() is None:
-                        child.kill()
+                        if os.name == 'nt':
+                            # Stop the native inference child as well as its Python adapter.
+                            try:
+                                subprocess.run([str(Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'taskkill.exe'), '/PID', str(child.pid), '/T', '/F'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=False)
+                            except (OSError, subprocess.SubprocessError):
+                                pass
+                        if child.poll() is None:
+                            child.kill()
                         child.wait()
                 succeeded = child.returncode == 0
         except urllib.error.URLError:
@@ -99,11 +139,12 @@ def process(call, engine, job, timeout):
         if not succeeded:
             call("fail", {**ticket, "reason": "engine"})
             return
-        photo = read_output(output)
+        photo = read_output(output, job['resolution'])
         if photo is None:
             call("fail", {**ticket, "reason": "output"})
             return
         call("complete", {**ticket, "data": base64.b64encode(photo).decode("ascii")})
+        print("Candidate uploaded for admin review.", flush=True)
 
 
 def main():
@@ -122,6 +163,7 @@ def main():
         call = client(config)
     except (OSError, KeyError, ValueError, TypeError):
         parser.exit(2, "Runner configuration is missing or invalid; no jobs were claimed. Check setup in README.\n")
+    print("FORM FOUR runner started. Checking the queue every two minutes when idle.", flush=True)
     while True:
         try:
             job = call("claim")["job"]

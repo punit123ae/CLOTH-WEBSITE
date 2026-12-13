@@ -33,3 +33,10 @@ exports/
 # OS/editor artifacts
 .DS_Store
 Thumbs.db
+
+# Local production backup and AI developer artifacts
+/backup-before-ai-studio*.sql
+/__pycache__/
+**/__pycache__/
+/.serena/
+/output/

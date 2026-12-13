@@ -1,9 +1,33 @@
 'use strict';
 // Browser-side cleanup for simple studio backgrounds. No third-party upload or AI claim.
+function hasCheckerboardEdge(pixels,w,h){
+ const a=pixels.data;
+ // Detect repeated alternating neutral bands on two perpendicular outer edges.
+ // Conservative: never infer transparency or delete pixels from a preview.
+ function edge(length,pixel){
+  let runs=[],last=null,count=0;
+  for(let i=0;i<length;i++){
+   const j=pixel(i)*4,r=a[j],g=a[j+1],b=a[j+2];
+   const neutral=a[j+3]>245&&Math.max(r,g,b)-Math.min(r,g,b)<12&&Math.min(r,g,b)>145;
+   const v=neutral?Math.round((r+g+b)/3):null;
+   if(v!==null&&last!==null&&Math.abs(v-last)<9){count++;continue}
+   if(count)runs.push({v:last,n:count});last=v;count=1;
+  }
+  if(count)runs.push({v:last,n:count});
+  for(let i=1;i+5<runs.length;i++){
+   const s=runs.slice(i,i+6),base=s[0],other=s[1];
+   if(base.v===null||other.v===null||Math.abs(base.v-other.v)<12||base.n<3||base.n>64)continue;
+   if(s.every((r,k)=>r.v!==null&&Math.abs(r.v-(k%2?other.v:base.v))<9&&Math.abs(r.n-base.n)<=Math.max(2,base.n*.25)))return true;
+  }
+  return false;
+ }
+ return (edge(w,i=>i)||edge(w,i=>(h-1)*w+i))&&(edge(h,i=>i*w)||edge(h,i=>i*w+w-1));
+}
 function cutStudioBackground(pixels,w,h){
  const a=pixels.data,n=w*h,seen=new Uint8Array(n),q=new Int32Array(n),samples=[];
  for(let i=0;i<12;i++){let x=Math.round((w-1)*i/11),y=Math.round((h-1)*i/11);for(let p of [x,(h-1)*w+x,y*w,y*w+w-1])if(a[p*4+3]>245)samples.push([a[p*4],a[p*4+1],a[p*4+2]])}
  if(!samples.length)return {status:'Already transparent',removed:0};
+ if(hasCheckerboardEdge(pixels,w,h))return {status:'Checkerboard preview detected — kept original; use a transparent source image',removed:0};
  const bg=[0,1,2].map(c=>samples.map(s=>s[c]).sort((x,y)=>x-y)[Math.floor(samples.length/2)]);
  const dist=(r,g,b)=>Math.hypot(r-bg[0],g-bg[1],b-bg[2]);
  const consistent=samples.filter(s=>dist(...s)<38).length/samples.length;
@@ -22,8 +46,8 @@ async function prepareProductImage(file,{remove=true,fit=true,crop=null,max=1600
  const box=crop||{x:0,y:0,w:1,h:1},cx=box.x*im.naturalWidth,cy=box.y*im.naturalHeight,cw=Math.max(1,box.w*im.naturalWidth),ch=Math.max(1,box.h*im.naturalHeight);
  const scale=Math.min(1,max/Math.max(cw,ch)),w=Math.max(1,Math.round(cw*scale)),h=Math.max(1,Math.round(ch*scale));
  let c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,cx,cy,cw,ch,0,0,w,h);let pixels=ctx.getImageData(0,0,w,h),a=pixels.data;
- let transparency=0;for(let i=3;i<a.length;i+=4)if(a[i]<12)transparency++;
- let status='Background preserved';if(remove){if(transparency>w*h*.015)status='Existing transparency preserved';else {status=cutStudioBackground(pixels,w,h).status;ctx.putImageData(pixels,0,0)}}
+ let transparency=0;for(let i=3;i<a.length;i+=4)if(a[i]<245)transparency++;
+ let status='Background preserved';if(remove){if(transparency>w*h*.002)status='Existing transparency preserved';else {status=cutStudioBackground(pixels,w,h).status;ctx.putImageData(pixels,0,0)}}
  let out=c;if(fit){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>20){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}if(x1<x0)throw Error('Image is empty.');let sw=x1-x0+1,sh=y1-y0+1;out=document.createElement('canvas');out.width=960;out.height=1200;let z=Math.min(840/sw,1080/sh),dw=sw*z,dh=sh*z;out.getContext('2d').drawImage(c,x0,y0,sw,sh,(960-dw)/2,(1200-dh)/2,dw,dh)}
  const encode=q=>new Promise(r=>out.toBlob(r,'image/webp',q));let q=quality,blob=await encode(q);while(blob&&blob.size>4_000_000&&q>.45){q-=.12;blob=await encode(q)}if(!blob||blob.size>4_000_000)throw Error('Optimized image too large.');return {blob,status:status+(fit?' · centered 960 × 1200':' · optimized')};
  }finally{URL.revokeObjectURL(url)}

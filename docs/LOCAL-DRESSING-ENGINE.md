@@ -1,6 +1,6 @@
 # FORM FOUR local dressing engine — experimental benchmark
 
-This adapter uses the reference-image editing capability of FLUX.2 Klein 4B (distilled), not a specialized virtual garment fitting network. It may change a product's details; compare every result with the real garment before publishing. It is unverified on the owner's GTX 1650 (4 GB VRAM) and 8 GB system RAM. CPU offloading and 384 × 576 output reduce memory pressure but do not guarantee success. No paid API, model binaries, or automatic installations are added.
+This adapter uses the reference-image editing capability of FLUX.2 Klein 4B (distilled), not a specialized virtual garment fitting network. It may change a product's details; compare every result with the real garment before publishing. The owner successfully ran 384 × 576 (59.3 s) and 512 × 768 (95.81 s CLI execution) on the GTX 1650 (4 GB VRAM), Ryzen 5 5600, 8 GB RAM. The higher-resolution result was closer in colour but not exact. Both runs showed host-memory warnings. CPU offloading, VAE tiling and memory mapping are used; unattended stability remains unverified. 768 × 1152 is locked. No paid API, model binaries, or automatic installations are added.
 
 ## Why this engine
 
@@ -22,7 +22,7 @@ Sources:
    `"%LOCALAPPDATA%\FORM-FOUR\venv\Scripts\python.exe" -m pip install Pillow`
 4. Create `%LOCALAPPDATA%\FORM-FOUR\engine.json` with actual absolute paths. JSON accepts forward slashes on Windows:
    ```json
-   {"cli":"D:/FF-AI/sd-cli.exe","diffusion_model":"D:/FF-AI/flux-2-klein-4b-Q4_0.gguf","llm":"D:/FF-AI/Qwen3-4B-Q4_K_M.gguf","vae":"D:/FF-AI/flux2-vae.safetensors","timeout_seconds":1500}
+   {"cli":"D:/FF-AI/sdcpp/sd-cli.exe","diffusion_model":"D:/FF-AI/flux-2-klein-4b-Q4_0.gguf","llm":"D:/FF-AI/Qwen3-4B-Q4_K_M.gguf","vae":"D:/FF-AI/flux2-vae.safetensors","timeout_seconds":1500}
    ```
 5. Run `"%LOCALAPPDATA%\FORM-FOUR\venv\Scripts\python.exe" scripts\studio-engine.py --check`. This only verifies paths, Pillow and CLI availability.
 6. Use your own adult reference and actual flat garment photo; run one image at a time:
@@ -34,6 +34,10 @@ Run `py -3.12 scripts\test-studio-engine.py` for dependency-free argument/config
 
 ## Connect only after verification
 
-Follow the existing README runner configuration. Use the same isolated Python executable and absolute path to scripts/studio-engine.py for engine. Set engine_verified true only after hardware, quality, license, and unattended operation checks. Set runner timeout larger than engine timeout. Both configs must live outside Git, and the engine config must be readable by the same Windows account that runs the runner. Set the Worker token privately using Wrangler, never in Git or chat. The runner queues one job at a time and approval remains manual. No database migration or frontend deployment is required for this local adapter.
+Follow the existing README runner configuration. Use the same isolated Python executable and absolute path to scripts/studio-engine.py for engine. Set engine_verified true only after hardware, quality, license, and unattended operation checks. Set runner timeout larger than engine timeout. Both configs must live outside Git, and the engine config must be readable by the same Windows account that runs the runner. Set the Worker token privately using Wrangler, never in Git or chat. The runner queues one job at a time and approval remains manual. The PR #2 admin/queue integration requires additive migration 0010 and a Worker deployment; the local adapter itself requires neither. Apply the migration only after backup and tests.
 
 A failed benchmark is not an approved engine. Do not queue live jobs until it passes. Manual overrides remain available.
+
+## Updated adapter benchmark
+
+Use the installed files and existing engine.json. Run the same manual command with a fresh output path and `--resolution 512x768 --seed 42`. The adapter now consumes FORM_FOUR_RESOLUTION and FORM_FOUR_SEED when called by the runner; its prompt is fixed locally rather than accepting arbitrary remote prompt text. Keep 384x576 for low-memory jobs. Do not run multiple generations simultaneously. Test each garment category and repeated jobs before scheduling automatic startup. The old approved image remains visible until a reviewed replacement is published.

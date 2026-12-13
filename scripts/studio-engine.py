@@ -18,6 +18,7 @@ CATEGORIES = {
     "footwear": "footwear",
 }
 MAX_IMAGE = 4_000_000
+RESOLUTIONS = {'384x576': (384, 576), '512x768': (512, 768)}
 
 
 def default_config():
@@ -42,24 +43,35 @@ def read_config(path):
     return config
 
 
-def command(config, person, garment, output, category):
+def settings(resolution=None, seed=None):
+    resolution = resolution if resolution is not None else os.environ.get('FORM_FOUR_RESOLUTION', '384x576')
+    seed = seed if seed is not None else os.environ.get('FORM_FOUR_SEED', '42')
+    if resolution not in RESOLUTIONS:
+        raise ValueError('Resolution is not enabled on the benchmarked hardware.')
+    if isinstance(seed, bool) or not str(seed).isascii() or not str(seed).isdigit() or len(str(seed)) > 10:
+        raise ValueError('Seed must be an integer from 0 to 2147483647.')
+    seed = int(seed)
+    if not 0 <= seed <= 2147483647:
+        raise ValueError('Seed must be an integer from 0 to 2147483647.')
+    return RESOLUTIONS[resolution], seed
+
+
+def command(config, person, garment, output, category, resolution='384x576', seed=42):
+    (width, height), seed = settings(resolution, seed)
+    item = CATEGORIES[category]
     prompt = (
-        "Create a realistic full-length fashion catalogue photograph. "
-        "Keep the adult person in reference image 1, including identity, face, "
-        "pose, proportions and plain studio background. Replace only the "
-        + CATEGORIES[category]
-        + " with the exact item shown in reference image 2. Preserve its color, "
-        "print, seams, fabric texture and silhouette. Keep all other clothing "
-        "and shoes unchanged unless they are the selected item. "
-        "Keep the person fully clothed. No added logos, text or accessories."
+        "Dress the person in reference image 1 with the exact " + item
+        + " in reference image 2. Preserve the original garment colour, texture, "
+        "buttons, collar, pockets and stitching. Keep identity, pose, background, "
+        + ("trousers and shoes unchanged." if category == "upper" else "and unaffected clothing unchanged.")
     )
     return [
         config["cli"], "--diffusion-model", config["diffusion_model"],
         "--llm", config["llm"], "--vae", config["vae"],
         "-r", str(person), "-r", str(garment), "-p", prompt,
         "--cfg-scale", "1.0", "--sampling-method", "euler",
-        "--steps", "4", "--offload-to-cpu", "--vae-tiling",
-        "-W", "384", "-H", "576", "-s", "42", "-o", str(output),
+        "--steps", "4", "--offload-to-cpu", "--vae-tiling", "--mmap",
+        "-W", str(width), "-H", str(height), "-s", str(seed), "-o", str(output),
     ]
 
 
@@ -75,8 +87,9 @@ def prepare(source, output, max_size):
         background.convert("RGB").save(output, "PNG")
 
 
-def generate(config, model, garment, output, category):
+def generate(config, model, garment, output, category, resolution='384x576', seed=42):
     from PIL import Image
+    size, seed = settings(resolution, seed)
     if output.exists():
         raise ValueError("Choose a new output path; existing files are never overwritten.")
     start = time.monotonic()
@@ -85,13 +98,13 @@ def generate(config, model, garment, output, category):
         person, cloth, result = (folder / name for name in ("person.png", "garment.png", "result.png"))
         prepare(model, person, 576)
         prepare(garment, cloth, 512)
-        subprocess.run(command(config, person, cloth, result, category),
+        subprocess.run(command(config, person, cloth, result, category, resolution, seed),
                        cwd=Path(config["cli"]).parent, stdin=subprocess.DEVNULL,
                        check=True, timeout=config["timeout_seconds"])
         if not result.is_file() or result.is_symlink() or result.stat().st_size > MAX_IMAGE:
             raise ValueError("Engine did not return a valid bounded image.")
         with Image.open(result) as image:
-            if image.format != "PNG" or image.size != (384, 576):
+            if image.format != "PNG" or image.size != size:
                 raise ValueError("Unexpected engine output format or dimensions.")
             image.load()
             with output.open("xb") as handle:
@@ -111,6 +124,8 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--gender", choices=["male", "female"])
     parser.add_argument("--category", choices=CATEGORIES)
+    parser.add_argument("--resolution", choices=RESOLUTIONS, help="Overrides FORM_FOUR_RESOLUTION for a manual test.")
+    parser.add_argument("--seed", type=int, help="Overrides FORM_FOUR_SEED for a manual test.")
     args = parser.parse_args()
     try:
         config = read_config(args.config)
@@ -122,8 +137,10 @@ def main():
             return
         if not all((args.model, args.garment, args.output, args.gender, args.category)):
             parser.error("Model, garment, output, gender and category are required.")
+        size, seed = settings(args.resolution, args.seed)
+        resolution = f'{size[0]}x{size[1]}'
         generate(config, args.model.resolve(), args.garment.resolve(),
-                 args.output.resolve(), args.category)
+                 args.output.resolve(), args.category, resolution, seed)
     except (OSError, ValueError, KeyError, TypeError, ImportError, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Local dressing failed: {type(exc).__name__}: {exc}\n")
 
