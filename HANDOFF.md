@@ -1,6 +1,14 @@
 # FORM FOUR — session handoff
 
-## Latest: Wardrobe motion (2026-12-14)
+## Latest: Fitting Room presentation (2026-12-14)
+
+- Backdrop, floor and large look number follow the selected product's colour; wall shadows, floor reflections, spring lineup motion with depth, close-up cross-fades, larger serif typography.
+- Phones: swipe in lineup and close-up, pull the summary bar up for pieces, drag the sheet handle down to close.
+- A look whose approved photograph fails to load is now removed from the lineup.
+- Verified with the scene fixture in headless Chromium (desktop, phone, tablet, landscape, reduced motion, empty, single, long name). Not tested on a physical phone. Not deployed.
+- Wardrobe, Hanging Room and backend unchanged. Still pending: Hanging Room and Lookbook browser verification.
+
+## Wardrobe motion (2026-12-14)
 
 - `public/wardrobe-rail.js` (new): spring-driven rail with drag/swipe momentum, pendulum swing, depth, shadows and cloth movement on the selected garment; depth carousel at 680px and below. Broken images drop their hanger.
 - Tone backdrop follows the selected product's colour; fitting transitions, swipe and pointer parallax; scroll reveals. Reduced motion disables movement.

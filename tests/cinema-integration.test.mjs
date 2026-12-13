@@ -31,3 +31,10 @@ test('three rooms use only uploaded real products and approved studio images, ne
  assert.deepEqual(Array.from(rows,p=>p.id),['real','flat']);assert.equal(rows[0].image,upload);assert.equal(rows[0].worn,worn);assert.equal(rows[1].worn,'');
  assert.equal(context.selectSceneProducts([]).length,0);
 });
+
+test('fitting room follows the garment colour, drops broken looks and stays try-on free',()=>{
+ const js=read('fitting-room.js'),css=read('fitting-room.css'),html=read('fitting-room.html');
+ assert.match(js,/setProperty\('--tone'/);assert.match(js,/broken\.add\(look\.image\)/);assert.match(js,/reduced\.matches/);
+ assert.match(css,/prefers-reduced-motion:reduce\)\{[^}]*animation:none/);
+ assert.doesNotMatch(js+html,/try-?on|getUserMedia|type="file"/i);
+});

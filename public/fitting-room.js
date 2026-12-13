@@ -1,7 +1,8 @@
 (() => {
   "use strict";
 
-  let looks=[], catalogue=new Map(), signature=null;
+  let looks=[], catalogue=new Map(), signature=null, lastData=null, speed=0, shown=-1;
+  const broken=new Set();
   const find = selector => document.querySelector(selector);
   const figures = find(".figures");
   const stage = find(".stage");
@@ -52,12 +53,20 @@
       const img=new Image();
       img.src=look.image;img.draggable=false;img.alt=look.title;
       img.addEventListener('load',()=>{animate();syncCinema();});
+      // A look without its approved photograph leaves the lineup.
       img.addEventListener('error',()=>{
-        actor.classList.add('missing-image');img.hidden=true;
-        actor.append(document.createTextNode('Photograph unavailable'));
-        animate();
+        if(!actor.isConnected||broken.has(look.image))return;
+        broken.add(look.image);
+        window.FormFourFitting.update(lastData);
       },{once:true});
-      actor.append(img);figures.append(actor);
+      // Wall shadow and floor reflection reuse the same approved photograph.
+      const layers=['cast','reflection'].map(kind=>{
+        const layer=document.createElement('span'),copy=new Image();
+        layer.className=kind;layer.setAttribute('aria-hidden','true');
+        copy.src=look.image;copy.alt='';copy.draggable=false;
+        layer.append(copy);return layer;
+      });
+      actor.append(img,...layers);figures.append(actor);
       actor.addEventListener('click',event=>{
         if(event.detail&&performance.now()-draggedAt<300)return;
         if(i===active)setFocus(true);
@@ -105,14 +114,17 @@
     actors.forEach((actor,i) => {
       const d = distance(i,position), far = Math.abs(d);
       const depth = Math.min(far,2);
-      const scale = (1-(narrow.matches ? .16 : .088)*depth)*(1+.21*focusDepth);
+      const scale = (1-(narrow.matches ? .18 : .12)*depth)*(1+.21*focusDepth);
       const x = stageCenter()+lateralOffset(d);
-      const y = -stageHeight*.016*depth + stageHeight*.052*focusDepth;
-      const alpha = Math.max(0,1-Math.max(0,far-2.3)*1.5)*(i===active ? 1 : 1-focusDepth);
-      actor.style.transform = "translateX(calc("+x.toFixed(2)+"px - 50%)) translateY("+y.toFixed(2)+"px) scale("+scale.toFixed(4)+")";
+      const y = -stageHeight*.03*depth + stageHeight*.052*focusDepth;
+      // In close-up only the model nearest the centre shows, so changing looks cross-fades.
+      const alpha = Math.max(0,1-Math.max(0,far-2.3)*1.5)*(1-focusDepth*Math.min(1,far));
+      const turn = reduced.matches ? 0 : -Math.max(-1,Math.min(1,d))*17;
+      actor.style.transform = "translateX(calc("+x.toFixed(2)+"px - 50%)) translateY("+y.toFixed(2)+"px) perspective(1400px) rotateY("+turn.toFixed(2)+"deg) scale("+scale.toFixed(4)+")";
       actor.style.zIndex = String(10-Math.round(depth*3));
       actor.style.opacity = alpha.toFixed(3);
-      actor.style.filter = "blur("+Math.max(0,depth-.12).toFixed(2)+"px)";
+      const back=Math.min(1,far);
+      actor.style.filter = back<.005 ? "none" : "blur("+Math.max(0,depth-.3).toFixed(2)+"px) brightness("+(1-.13*back).toFixed(3)+") saturate("+(1-.35*back).toFixed(3)+")";
       actor.style.pointerEvents = alpha<.12 || focused ? "none" : "";
     });
     // Pin coordinates follow the active figure's enlarging silhouette.
@@ -130,7 +142,8 @@
         pin.style.left=(center+width*(x/100-.5))+'px';
         pin.style.top=(baseline-displayedHeight*(1-y/100))+'px';
       });
-      pins.style.opacity = String(Math.min(1,focusDepth*1.6));
+      const settled=Math.max(0,1-Math.abs(distance(active,position))*3);
+      pins.style.opacity = String(Math.min(1,focusDepth*1.6)*settled);
     }
   }
   function advance(time) {
@@ -138,10 +151,15 @@
     const dt = Math.min(50,previousTime ? time-previousTime : 16.67);
     previousTime = time;
     const goal = Number(focused);
-    const rate = reduced.matches ? 1 : 1-Math.exp(-dt/(gesture?.moved ? 32 : 100));
-    position += (target-position)*rate;
+    if (reduced.matches) { position=target; speed=0; }
+    else if (gesture?.moved && !focused) { position += (target-position)*(1-Math.exp(-dt/32)); speed=0; }
+    else for (let rest=dt; rest>0; rest-=16) {
+      const s=Math.min(16,rest)/1000;
+      speed += (80*(target-position)-16.5*speed)*s;
+      position += speed*s;
+    }
     focusDepth += (goal-focusDepth)*(reduced.matches ? 1 : 1-Math.exp(-dt/115));
-    if (Math.abs(target-position)<.0006) position = target;
+    if (Math.abs(target-position)<.0006 && Math.abs(speed)<.004) { position = target; speed=0; }
     if (Math.abs(goal-focusDepth)<.0006) focusDepth = goal;
     paint();
     if (position!==target || focusDepth!==goal) frame = requestAnimationFrame(advance);
@@ -199,18 +217,30 @@
     find('#piece-count').textContent=(count===1?'1 piece':count+' pieces')+(look.demo?' · Study':'');
     find('#mobile-count').textContent=(count===1?'1 piece':count+' pieces')+' ↑';
     find('#stage-caption').textContent=look.demo?'Generated outfit studies · Shopping unavailable':'Explore each look, piece by piece.';
-    stage.style.setProperty('--scene-floor',look.background||'#faf8f2');
-    stage.classList.toggle('on-dark-floor',Boolean(look.background) && darkFloor(look.background));
+    present(look);
     const current=stops[active], track=current.parentElement;
     if(current.offsetLeft<track.scrollLeft||current.offsetLeft+current.offsetWidth>track.scrollLeft+track.clientWidth)
       track.scrollLeft=current.offsetLeft+current.offsetWidth/2-track.clientWidth/2;
     buildPins();
     renderProducts();
   }
-  function darkFloor(hex){
-    const channels=hex.slice(1).match(/../g).map(value=>parseInt(value,16)/255);
-    const linear=channels.map(value=>value<=.04045?value/12.92:((value+.055)/1.055)**2.4);
-    return .2126*linear[0]+.7152*linear[1]+.0722*linear[2]<.179;
+  // Backdrop, typography and mobile summary follow the garment on stage.
+  function present(look){
+    const piece=pieces(active)[0];
+    find('.set').style.setProperty('--tone',/^#[a-f0-9]{6}$/i.test(piece.color)?piece.color:'#a58f78');
+    find('#backdrop-number').textContent=two(active+1);
+    find('#look-name').textContent=look.title;
+    const meta=find('#look-meta'),price=piece.id?money(piece.price):'';
+    meta.replaceChildren();
+    if(piece.colour_name)meta.append(el('span',piece.colour_name));
+    const tag=el('span',price);if(piece.id)tag.dataset.priceOf=piece.id;meta.append(tag);
+    const mobile=find('#mobile-price');mobile.textContent=price;
+    if(piece.id)mobile.dataset.priceOf=piece.id;
+    if(shown===look.image)return;
+    shown=look.image;
+    for(const node of [find('.look-card'),find('.focused-heading'),find('#backdrop-number'),find('.mobile-look')]){
+      node.classList.remove('is-changing');void node.offsetWidth;node.classList.add('is-changing');
+    }
   }
   function renderProducts(){
     if(!looks.length)return;
@@ -320,7 +350,7 @@
     } else if (event.key==="Escape" && focused) setFocus(false);
   });
   figures.addEventListener("pointerdown",event => {
-    if (!looks.length || focused || gesture || !event.isPrimary || event.button!==0) return;
+    if (!looks.length || gesture || !event.isPrimary || event.button!==0) return;
     gesture = {id:event.pointerId,x:event.clientX,origin:position,lastX:event.clientX,lastT:event.timeStamp,v:0,moved:false};
   });
   figures.addEventListener("pointermove",event => {
@@ -328,6 +358,7 @@
     const dx = event.clientX-gesture.x;
     if (!gesture.moved && Math.abs(dx)<6) return;
     gesture.moved = true; figures.setPointerCapture(event.pointerId); stage.classList.add("dragging");
+    if (focused) { gesture.dx = dx; return; }
     gesture.v = (event.clientX-gesture.lastX)/Math.max(1,event.timeStamp-gesture.lastT);
     gesture.lastX = event.clientX; gesture.lastT = event.timeStamp;
     target = gesture.origin-dx/stride(); animate();
@@ -337,6 +368,10 @@
     const last = gesture; gesture = null; stage.classList.remove("dragging");
     if (!last.moved) return;
     if (figures.hasPointerCapture(event.pointerId)) figures.releasePointerCapture(event.pointerId);
+    if (focused) { // Close-up swipes step one look without leaving the fitting.
+      if (event.type==="pointerup" && Math.abs(last.dx||0)>45) step(last.dx<0 ? 1 : -1);
+      return;
+    }
     const drift = event.type==="pointercancel" || event.timeStamp-last.lastT>85 ? 0 : Math.max(-.85,Math.min(.85,last.v*100/stride()));
     const dest = Math.round(target-drift); selectLook(wrap(dest),dest); draggedAt = performance.now();
   }
@@ -349,21 +384,47 @@
     const now = performance.now();
     if (now-wheelAt>340) {step(Math.sign(delta)); wheelAt = now;}
   },{passive:false});
+  // Phone gestures: pull the summary bar up for pieces, pull the sheet down to close.
+  function swipeY(node,direction,done){
+    let start=null;
+    node.addEventListener('pointerdown',event=>{start={x:event.clientX,y:event.clientY};node.setPointerCapture(event.pointerId)});
+    node.addEventListener('pointerup',event=>{
+      if(!start)return;
+      const dy=(event.clientY-start.y)*direction,dx=Math.abs(event.clientX-start.x);start=null;
+      if(dy>40&&dy>dx)done();
+    });
+    node.addEventListener('pointercancel',()=>{start=null});
+  }
+  swipeY(find('#mobile-products'),-1,showSheet);
+  swipeY(find('.sheet-handle'),1,()=>sheet.close());
+
+  stage.addEventListener('pointermove',event=>{
+    if(event.pointerType!=='mouse'||reduced.matches)return;
+    const box=stage.getBoundingClientRect();
+    stage.style.setProperty('--px',((event.clientX-box.left)/box.width-.5).toFixed(3));
+  });
+
   window.FormFourFitting={update({products}){
+    lastData={products};
     const real=sceneCatalogue(products);
     catalogue=new Map(real.map(p=>[p.id,p]));
-    const next=real.filter(p=>p.worn).map(p=>({title:p.name,image:p.worn,items:[{productId:p.id,x:50,y:p.kind==='trouser'?67:p.kind==='footwear'?92:p.kind==='dress'?48:32}]}));
+    const next=real.filter(p=>p.worn&&!broken.has(p.worn)).map(p=>({title:p.name,image:p.worn,items:[{productId:p.id,x:50,y:p.kind==='trouser'?67:p.kind==='footwear'?92:p.kind==='dress'?48:32}]}));
     const key=JSON.stringify(next);
     if(key!==signature){
       const currentId=looks[active]?.items[0]?.productId;
       clearCinema();if(frame)cancelAnimationFrame(frame);frame=0;previousTime=0;
       if(sheet.open)sheet.close();if(bundle.open)bundle.close();
       gesture=null;stage.classList.remove('dragging','focused');focused=false;focusDepth=0;expanded=-1;
-      looks=next;signature=key;active=Math.max(0,looks.findIndex(look=>look.items[0].productId===currentId));position=target=active;
+      const first=!looks.length;
+      looks=next;signature=key;active=Math.max(0,looks.findIndex(look=>look.items[0].productId===currentId));position=target=active;speed=0;
+      // Entrance: the lineup glides into place.
+      if(first&&!reduced.matches){position=active-.7;animate();}
       buildCast();pins.replaceChildren();hotspots=[];
       find('.headline').hidden=false;find('.focused-heading').hidden=true;find('.return').hidden=true;pins.hidden=true;
     }
     const empty=!looks.length;
+    find('.look-card').hidden=empty;find('.backdrop').hidden=empty;
+    find('.stage').classList.toggle('has-looks',!empty);
     find('.look-navigation').hidden=empty||focused;
     find('.inspect').hidden=empty||focused;
     find('#mobile-products').hidden=empty;
