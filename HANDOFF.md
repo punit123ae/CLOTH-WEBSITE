@@ -1,5 +1,13 @@
 # FORM FOUR — session handoff
 
+## Latest: Wardrobe motion (2026-12-14)
+
+- `public/wardrobe-rail.js` (new): spring-driven rail with drag/swipe momentum, pendulum swing, depth, shadows and cloth movement on the selected garment; depth carousel at 680px and below. Broken images drop their hanger.
+- Tone backdrop follows the selected product's colour; fitting transitions, swipe and pointer parallax; scroll reveals. Reduced motion disables movement.
+- Verified with `tests/scene-fixture.mjs` in headless Chromium (desktop, phone, tablet, landscape, reduced motion, empty catalogue). Not tested on a physical phone. Not deployed.
+
+The notes below are older history and may be outdated.
+
 Snapshot: 2026-12-13. Branch `main`, HEAD `acbf5e1` (matches `origin/main` at handoff time).
 Working tree: `public/campaign-experience.css` modified, `HANDOFF.md` untracked. Nothing committed, pushed or deployed.
 

@@ -121,7 +121,7 @@ void main(){
       return [pad.x + ox + (bx + c.x - ox) * s, pad.t + oy + (by + c.y - oy) * s + ty, c.w * s, c.h * s];
     }
     function singleRect() {
-      const c = contain(a.offsetWidth, a.offsetHeight, a.naturalWidth / a.naturalHeight, .5);
+      const c = contain(a.offsetWidth, a.offsetHeight, a.naturalWidth / a.naturalHeight, opts.align ?? .5);
       return [pad.x + a.offsetLeft + c.x, pad.t + a.offsetTop + c.y, c.w, c.h];
     }
     function draw(now) {

@@ -36,88 +36,34 @@ const make=(tag,className,text)=>{
  if(text)element.textContent=text;
  return element;
 };
-let activeRack=-1,activeFit=-1,scrollFit=-1,selectedAtPress=-1;
-const hangerButtons = rackOrder.map((shirtIndex, slot) => {
-  const shirt = shirts[shirtIndex];
-  const button = make('button', 'wardrobe-hanger');
-  button.type = 'button';
-  button.setAttribute('aria-label', 'Hanger ' + (slot + 1) + ', ' + shirt.name);
-  const plane = make('span', 'garment-plane');
-  // All three pieces pivot around the hook, so the collar stays attached as it turns.
-  plane.innerHTML = '<svg aria-hidden="true" viewBox="0 0 100 42" preserveAspectRatio="none"><path d="M45 6 C45 -3 56 -3 55 5 C55 9 50 10 50 15" fill="none" stroke="#545957" stroke-width="2.3" vector-effect="non-scaling-stroke"/><path d="M48 14 Q50 12 52 14 L94 33 Q97 36 94 38 L56 26 Q50 21 44 26 L6 38 Q3 36 6 33Z" fill="#825b3d" stroke="#533b2a" stroke-width=".9"/></svg>';
-  plane.append(imageFor(shirt.image));
-  button.append(plane);
-  button.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse' && !dragging) selectRack(slot);
-  });
-  button.addEventListener('focus', () => selectRack(slot));
-  button.addEventListener('click', event => {
-    if (suppressClick) return;
-    if (event.detail > 0 && selectedAtPress === slot) openProduct(shirt);
-    else selectRack(slot);
-  });
-  button.addEventListener('keydown', event => {
-    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
-      event.preventDefault();
-      selectRack(slot + (event.key === 'ArrowRight' ? 1 : -1));
-      hangerButtons[activeRack].focus();
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      openProduct(shirt);
-    }
-  });
-  byId('hang-points').append(button);
-  return button;
+let activeFit=-1,scrollFit=-1;
+const rackSection=byId('rail');
+const toneOf=product=>/^#[a-f0-9]{6}$/i.test(product.color)?product.color:'#a58f78';
+const rail=FormFourRail.create({
+  rack:byId('rack'),track:byId('hang-points'),pieces:rackOrder.map(i=>shirts[i]),signal,
+  onSelect(shirt){
+    rackSection.style.setProperty('--tone',toneOf(shirt));
+    byId('rack-name').textContent=shirt.name;
+    const number=shirts.indexOf(shirt)+1;
+    byId('rack-number').textContent=String(number).padStart(2,'0');
+    byId('rack-count').textContent='/ '+String(shirts.length).padStart(2,'0');
+    byId('rack-title').textContent=shirt.name;
+    const price=byId('rack-price');
+    price.textContent=money(shirt.price);
+    price.dataset.priceOf=shirt.id;
+    const info=byId('rack-info');
+    info.classList.remove('is-changing');void info.offsetWidth;info.classList.add('is-changing');
+  },
+  onOpen:shirt=>openProduct(shirt),
+  onEmpty(){
+    byId('rack').hidden=true;byId('rack-info').hidden=true;byId('rack-source').hidden=false;
+    byId('rack-inspect').closest('.rack-controls').hidden=true;
+  }
 });
-
-function selectRack(slot) {
-  if(!rackOrder.length)return;
-  const next = wrap(slot, rackOrder.length);
-  if (next === activeRack) return;
-  activeRack = next;
-  hangerButtons.forEach((button, i) => {
-    button.setAttribute('aria-pressed', String(i === next));
-    button.tabIndex = i === next ? 0 : -1;
-  });
-  byId('rack-name').textContent = shirts[rackOrder[next]].name;
-}
-selectRack(rackOrder.length - 1);
-byId('rack-prev').onclick = () => selectRack(activeRack - 1);
-byId('rack-next').onclick = () => selectRack(activeRack + 1);
-byId('rack-inspect').onclick = () => openProduct(shirts[rackOrder[activeRack]]);
-
-let pointerOrigin = null;
-let dragging = false;
-let suppressClick = false;
-const rack = byId('rack');
-rack.addEventListener('pointerdown', event => {
-  if (!event.isPrimary || event.button !== 0) return;
-  selectedAtPress = activeRack;
-  pointerOrigin = {x: event.clientX, y: event.clientY, slot: activeRack};
-  dragging = false;
-  suppressClick = false;
-}, {signal});
-rack.addEventListener('pointermove', event => {
-  if (!pointerOrigin) return;
-  const dx = event.clientX - pointerOrigin.x;
-  const dy = event.clientY - pointerOrigin.y;
-  if (!dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
-    dragging = true;
-    rack.setPointerCapture(event.pointerId);
-  }
-  if (dragging) {
-    const step = Math.max(28, rack.clientWidth / (rackOrder.length * 1.5));
-    selectRack(pointerOrigin.slot + Math.round(dx / step));
-  }
-}, {signal});
-function releaseDrag() {
-  if (!pointerOrigin) return;
-  suppressClick = dragging;
-  pointerOrigin = null;
-  dragging = false;
-}
-window.addEventListener('pointerup', releaseDrag,{signal});
-window.addEventListener('pointercancel', releaseDrag,{signal});
+byId('rack-info').hidden=!shirts.length;
+byId('rack-prev').onclick = () => rail.step(-1);
+byId('rack-next').onclick = () => rail.step(1);
+byId('rack-inspect').onclick = () => openProduct(rail.current());
 
 const fitLayers = fittings.map(fit => {
   const layer = make('div', 'fit-layer');
@@ -134,12 +80,35 @@ function showFit(index) {
   const next = wrap(index, fittings.length);
   if (activeFit === next) return;
   activeFit = next;
-  fitLayers.forEach((layer, i) => layer.classList.toggle('is-current', i === next));
+  fitLayers.forEach((layer, i) => {
+    layer.classList.toggle('is-current', i === next);
+    layer.classList.toggle('is-past', i < next);
+  });
+  byId('fits').style.setProperty('--tone', toneOf(fittings[next]));
   byId('fit-name').textContent = fittings[next].name;
   byId('fit-number').textContent = String(next + 1).padStart(2,'0') + ' / ' + String(fittings.length).padStart(2,'0');
   byId('fit-source').hidden = true;
 }
 showFit(0);
+// One fitting needs one screen; more fittings earn one scroll step each.
+byId('fits').style.height = Math.min(fittings.length, 8) * 90 + 10 + 'svh';
+byId('fit-prev').disabled = byId('fit-next').disabled = fittings.length < 2;
+const fitStage = byId('fits').firstElementChild;
+fitStage.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || reducedMotion.matches) return;
+  const box = fitStage.getBoundingClientRect();
+  fitStage.style.setProperty('--px', ((event.clientX - box.left) / box.width - .5).toFixed(3));
+  fitStage.style.setProperty('--py', ((event.clientY - box.top) / box.height - .5).toFixed(3));
+}, {signal});
+let swipe = null;
+byId('fit-pictures').addEventListener('pointerdown', event => { swipe = {x: event.clientX, y: event.clientY}; }, {signal});
+byId('fit-pictures').addEventListener('pointerup', event => {
+  if (!swipe) return;
+  const dx = event.clientX - swipe.x, dy = event.clientY - swipe.y;
+  swipe = null;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) showFit(activeFit + (dx < 0 ? 1 : -1));
+}, {signal});
+byId('fit-pictures').addEventListener('pointercancel', () => { swipe = null; }, {signal});
 let scrollQueued = false;
 let journalRange = 0;
 const productRows = [];
@@ -297,6 +266,22 @@ window.addEventListener('resize', () => {measureJournal(); galleryVisibility();}
 reducedMotion.addEventListener('change', measureJournal,{signal});
 measureJournal();
 galleryVisibility();
+
+// Cards and portraits rise into place as they enter the viewport.
+if (!reducedMotion.matches) {
+  const reveal = new IntersectionObserver(entries => {
+    for (const entry of entries) if (entry.isIntersecting) {
+      entry.target.classList.add('is-in');
+      reveal.unobserve(entry.target);
+    }
+  }, {threshold: .12});
+  document.querySelectorAll('.wardrobe-page .product-card, .journal-photo, .spotlight').forEach((node, i) => {
+    node.classList.add('reveal');
+    node.style.setProperty('--order', i % 4);
+    reveal.observe(node);
+  });
+  cleanups.push(() => reveal.disconnect());
+}
 
 function showDialog(id) {
   const dialog = byId(id);
