@@ -35,6 +35,7 @@ def client(config):
         url = f"https://{origin.netloc}/api/studio-runner/{action}"
         request = urllib.request.Request(url, json.dumps(data or {}).encode(), {
             "Authorization": "Bearer " + token, "Content-Type": "application/json",
+            "User-Agent": "FORM-FOUR-Studio-Runner/1.0",
         }, method="POST")
         with opener.open(request, timeout=25) as response:
             limit = MAX_IMAGE if image else 8192
@@ -171,6 +172,9 @@ def main():
                 time.sleep(120)
             else:
                 process(call, engine, job, timeout)
+        except urllib.error.HTTPError as error:
+            print(f"Runner paused after HTTP {error.code}; retrying in two minutes.", file=sys.stderr, flush=True)
+            time.sleep(120)
         except (OSError, KeyError, ValueError, TypeError) as error:
             print(f"Runner paused after {type(error).__name__}; retrying in two minutes.", file=sys.stderr, flush=True)
             time.sleep(120)
