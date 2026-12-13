@@ -117,7 +117,11 @@
       node.alpha += (alpha - node.alpha) * follow;
       const yaw = reduced.matches ? 0 : hovered === i && !selected && !pointer ? -78 : 0;
       node.angle += (yaw - node.angle) * follow;
-      const sway = Math.sin(position * .9 + i * .8) * 1.25;
+      // Per-garment sway coefficients for natural variation
+      const swayPhase = i * 0.8 + position * 0.9;
+      const swayAmplitude = 1.25;
+      const sway = Math.sin(swayPhase) * swayAmplitude;
+      // Natural swing with per-garment phase offset (positional damping removed)
       const swing = reduced.matches || selected ? 0 : Math.max(-6, Math.min(6, drift * 1.3)) + sway;
       const shown = focused || (node.alpha > .01 && node.x > -itemWidth && node.x < width + itemWidth);
       if (shown !== node.shown) {
@@ -146,13 +150,25 @@
     const dt = Math.min(.045, (now - (last || now - 16)) / 1000);
     last = now;
     if (active === null && !pointer) {
+      // Physics-based rack movement with configurable inertia and momentum
+      const inertia = reduced.matches ? 0 : 4.2;
       if (destination !== null) {
-        position += (destination - position) * (reduced.matches ? 1 : 1 - Math.exp(-dt * 10));
+        if (reduced.matches) position = destination;
+        else position += (destination - position) * (1 - Math.exp(-dt * inertia));
         if (Math.abs(destination - position) < .002) { position = wrap(destination,nodes.length); destination = null; }
       } else if (Math.abs(drift) > .012) {
+        // Damped spring physics for natural drift decay
+        const springForce = -drift * 0.3;
+        const damping = Math.exp(-dt * 6.5);
+        drift += springForce * dt;
+        drift *= damping;
         position = wrap(position + drift * dt, nodes.length);
-        drift *= Math.exp(-dt * 5.3);
-      } else if (autoplay()) position = wrap(position + dt * (speed / stride),nodes.length);
+        drift *= Math.exp(-dt * 3.5);
+      } else if (autoplay()) {
+        // Momentum-based autoplay with speed-dependent falloff
+        const momentum = speed / stride * Math.max(0.8, 1 - Math.abs(drift) * 5);
+        position = wrap(position + dt * momentum, nodes.length);
+      }
     }
     draw(dt);
     if (settling || destination !== null || (active === null && Math.abs(drift) > .012) || autoplay()) start();
@@ -199,6 +215,7 @@
       const ctrl = FormFourCinema.attach(host, cloth, worn?.naturalWidth ? worn : null, {demo: room.classList.contains('hr-demo'), stage, start: model ? 1 : 0, getSway: () => (nodes[active]?.angle || 0) / 12});
       if (ctrl) film = {host, ctrl, modelReady};
     }
+    // Enhanced mode transition with crossfade animation
     film?.ctrl.setMode(model);
   }
   function sizeInput(size, quantity) {

@@ -50,6 +50,16 @@
 #lookbook .look-caption h3+p{-webkit-line-clamp:2}
 #lookbook .look-nav{right:12px;bottom:40px}
 #lookbook .look-ticks{left:16px;right:16px;bottom:10px}
+
+/* Mobile lookbook caption spacing and navigation adjustments */
+#lookbook .look-caption{bottom:24px;padding:24px 16px}
+#lookbook .look-caption h3{font-size:clamp(24px,4vw,32px);margin-bottom:8px}
+#lookbook .look-caption>p:not(.kicker){font-size:13px;margin-bottom:4px;-webkit-line-clamp:2}
+#lookbook .look-actions{gap:4px;margin-top:8px}
+#lookbook .look-nav{right:8px;bottom:24px}
+#lookbook .look-ticks{left:8px;right:8px;bottom:8px}
+#lookbook .look-ticks button{flex:0 1 28px;height:14px}
+#lookbook .look-word{top:32%;font-size:clamp(24px,5vw,36px)}
 }
 @media(prefers-reduced-motion:reduce){
 #lookbook .hotspot-dot{animation:none}
