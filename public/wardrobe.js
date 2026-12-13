@@ -1,37 +1,27 @@
 (() => {
 'use strict';
-let rendered=false;
+let signature=null,dispose=()=>{};
 const byId=id=>document.getElementById(id);
-window.FormFourWardrobe={update({products,scenes}){
- if(rendered){
-  const byProduct=new Map(products.map(p=>[p.id,p]));
-  document.querySelectorAll('[data-price-of]').forEach(node=>{
-   const p=byProduct.get(node.dataset.priceOf);
-   node.textContent=p?(p.id.startsWith('demo-')?'Sample':money(p.price)):'Unavailable';
-  });
-  return;
- }
- rendered=true;
- mount(products,scenes);
+window.FormFourWardrobe={update({products}){
+ const catalogue=sceneCatalogue(products);
+ const next=JSON.stringify(catalogue);
+ if(signature===next)return;
+ dispose();signature=next;
+ dispose=mount(catalogue);
 }};
-function mount(products,scenes){
-const media=(kind,id)=>'/scene-test/'+kind+'-'+id+'.webp';
-const scenesByProduct=new Map((scenes?.garments||[]).map(row=>[row.productId,row]));
-const wornByProduct=new Map((scenes?.outfits||[]).flatMap(look=>look.items.map(item=>[item.productId,look.image])));
-const catalogue=products.map(p=>{
- const scene=scenesByProduct.get(p.id);
- return {...p,image:scene?.cutout||p.pair_image||p.original_image||p.image||garment(p).src,worn:p.studio_image||scene?.model||wornByProduct.get(p.id)||p.worn||''};
-});
-const byProduct=new Map(catalogue.map(p=>[p.id,p]));
-const rail=[...new Set([...(scenes?.garments||[]).map(x=>x.productId),...products.filter(p=>p.collection==='rail'&&p.image).map(p=>p.id)])]
-  .map(id=>byProduct.get(id)).filter(p=>p&&!p.id.startsWith('demo-')&&['hood','coat','shirt','dress'].includes(p.kind));
-const shirts=rail.length?rail:["Signature Oversized Tee","Essential Cotton Tee","Urban Hoodie","Studio Overshirt","Classic Polo","Studio Overshirt — Layered"]
-  .map((name,i)=>({name,image:media('shirt',i+1),worn:media('model',i+1),demo:true}));
-byId('rack-source').hidden=rail.length>0;
-const trousers=catalogue.filter(p=>p.kind==='trouser').map(p=>({...p,packshot:p.image}));
-const fittings=trousers.length?trousers:[[1,'Relaxed Cargo'],[2,'Wide Leg Denim'],[3,'Relaxed Cargo'],[4,'Wide Leg Denim'],[5,'Relaxed Cargo'],[6,'Wide Leg Denim']]
-  .map(([i,name])=>({name,demo:true,image:media('trouser',i),worn:media('model',i),packshot:media('trouser',i)}));
-const rackOrder=rail.length?Array.from({length:Math.max(8,shirts.length)},(_,i)=>i%shirts.length):[0,2,1,4,5,1,3,0];
+function mount(catalogue){
+const listeners=new AbortController(),signal=listeners.signal,cleanups=[];
+for(const id of ['hang-points','fit-pictures','arrivals','tops','footwear','journal-track'])byId(id).replaceChildren();
+byId('selection').querySelector('.catalogue-empty')?.remove();
+const shirts=catalogue.filter(p=>['hood','coat','shirt','dress'].includes(p.kind));
+const fittings=catalogue.filter(p=>p.kind==='trouser').map(p=>({...p,packshot:p.image}));
+const rackOrder=shirts.length?Array.from({length:Math.max(8,shirts.length)},(_,i)=>i%shirts.length):[];
+byId('rack-source').hidden=shirts.length>0;
+byId('rack').hidden=!shirts.length;
+byId('rack-inspect').closest('.rack-controls').hidden=!shirts.length;
+byId('fits').hidden=!fittings.length;
+document.querySelector('.scroll-link').href=fittings.length?'#fits':'#selection';
+document.querySelector('footer a[href="#fits"]').hidden=!fittings.length;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const scrollBehavior=()=>reducedMotion.matches?'instant':'smooth';
 const wrap=(n,length)=>(n%length+length)%length;
@@ -81,6 +71,7 @@ const hangerButtons = rackOrder.map((shirtIndex, slot) => {
 });
 
 function selectRack(slot) {
+  if(!rackOrder.length)return;
   const next = wrap(slot, rackOrder.length);
   if (next === activeRack) return;
   activeRack = next;
@@ -105,7 +96,7 @@ rack.addEventListener('pointerdown', event => {
   pointerOrigin = {x: event.clientX, y: event.clientY, slot: activeRack};
   dragging = false;
   suppressClick = false;
-});
+}, {signal});
 rack.addEventListener('pointermove', event => {
   if (!pointerOrigin) return;
   const dx = event.clientX - pointerOrigin.x;
@@ -118,15 +109,15 @@ rack.addEventListener('pointermove', event => {
     const step = Math.max(28, rack.clientWidth / (rackOrder.length * 1.5));
     selectRack(pointerOrigin.slot + Math.round(dx / step));
   }
-});
+}, {signal});
 function releaseDrag() {
   if (!pointerOrigin) return;
   suppressClick = dragging;
   pointerOrigin = null;
   dragging = false;
 }
-window.addEventListener('pointerup', releaseDrag);
-window.addEventListener('pointercancel', releaseDrag);
+window.addEventListener('pointerup', releaseDrag,{signal});
+window.addEventListener('pointercancel', releaseDrag,{signal});
 
 const fitLayers = fittings.map(fit => {
   const layer = make('div', 'fit-layer');
@@ -139,13 +130,14 @@ const fitLayers = fittings.map(fit => {
   return layer;
 });
 function showFit(index) {
+  if(!fittings.length)return;
   const next = wrap(index, fittings.length);
   if (activeFit === next) return;
   activeFit = next;
   fitLayers.forEach((layer, i) => layer.classList.toggle('is-current', i === next));
   byId('fit-name').textContent = fittings[next].name;
   byId('fit-number').textContent = String(next + 1).padStart(2,'0') + ' / ' + String(fittings.length).padStart(2,'0');
-  byId('fit-source').hidden = !fittings[next].demo;
+  byId('fit-source').hidden = true;
 }
 showFit(0);
 let scrollQueued = false;
@@ -154,12 +146,11 @@ const productRows = [];
 function measureScroll() {
   scrollQueued = false;
   const chapter = byId('fits');
-  const range = chapter.offsetHeight - chapter.firstElementChild.offsetHeight;
-  const progress = Math.min(1, Math.max(0, -chapter.getBoundingClientRect().top / range));
-  const index = Math.min(fittings.length - 1, Math.floor(progress * fittings.length));
-  if (index !== scrollFit) {
-    showFit(index);
-    scrollFit = index;
+  if(fittings.length){
+   const range = Math.max(1,chapter.offsetHeight - chapter.firstElementChild.offsetHeight);
+   const progress = Math.min(1, Math.max(0, -chapter.getBoundingClientRect().top / range));
+   const index = Math.min(fittings.length - 1, Math.floor(progress * fittings.length));
+   if (index !== scrollFit) {showFit(index);scrollFit=index;}
   }
   if (!reducedMotion.matches) {
     for (const row of productRows) {
@@ -179,10 +170,10 @@ function measureScroll() {
 function queueScroll() {
   if (scrollQueued) return;
   scrollQueued = true;
-  requestAnimationFrame(measureScroll);
+  requestAnimationFrame(()=>{if(!signal.aborted)measureScroll()});
 }
-addEventListener('scroll', queueScroll, {passive:true});
-addEventListener('resize', queueScroll);
+addEventListener('scroll', queueScroll, {passive:true,signal});
+addEventListener('resize', queueScroll,{signal});
 measureScroll();
 byId('fit-prev').onclick = () => showFit(activeFit - 1);
 byId('fit-next').onclick = () => showFit(activeFit + 1);
@@ -201,6 +192,7 @@ function createProductCard(product, wornFirst) {
   else photo.classList.add('flat-only');
   if(worn){
     let film=null,timer=0;
+    cleanups.push(()=>{clearTimeout(timer);film?.ctrl.destroy();film=null});
     const enter=()=>{clearTimeout(timer);
       if(!film&&flat.naturalWidth&&worn.naturalWidth&&window.FormFourCinema){const ctrl=FormFourCinema.attach(photo,flat,worn,{pair:true,start:wornFirst?1:0,stage:button});if(ctrl)film={ctrl}}
       film?.ctrl.setMode(!wornFirst)};
@@ -209,7 +201,7 @@ function createProductCard(product, wornFirst) {
     button.addEventListener('pointerleave',leave);button.addEventListener('blur',leave);
   }
   const meta = make('span', 'product-meta', product.name);
-  const price=make('small','',product.id.startsWith('demo-')?'Sample':money(product.price));
+  const price=make('small','',money(product.price));
   price.dataset.priceOf=product.id;
   meta.append(price);
   button.append(photo, meta);
@@ -218,7 +210,8 @@ function createProductCard(product, wornFirst) {
 }
 function createProductRow(id, title, products, wornFirstSlots) {
   const section = byId(id);
-  if(!products.length){section.hidden=true;return}
+  section.hidden=!products.length;
+  if(!products.length)return;
   section.className = 'shelf';
   const stage = make('div', 'shelf-stage');
   const heading = make('div', 'section-heading');
@@ -252,7 +245,7 @@ function createProductRow(id, title, products, wornFirstSlots) {
     updateArrows();
   };
   track.addEventListener('scroll', updateArrows, {passive:true});
-  window.addEventListener('resize', measure);
+  window.addEventListener('resize', measure,{signal});
   measure();
   productRows.push(row);
 }
@@ -267,16 +260,16 @@ if(spotlight){
   spot.firstElementChild.alt=spotlight.name+' worn';
   spot.setAttribute('aria-label','Inspect '+spotlight.name);
   byId('spotlight-title').textContent=spotlight.name;
-  byId('spotlight-price').textContent=spotlight.id.startsWith('demo-')?'Sample · '+money(spotlight.price):money(spotlight.price);
+  byId('spotlight-price').textContent=money(spotlight.price);
   byId('spotlight-price').dataset.priceOf=spotlight.id;
   spot.onclick=byId('spotlight-inspect').onclick=()=>openProduct(spotlight);
 }
-if(!catalogue.length)byId('selection').append(make('p','','The collection will appear here when pieces are available.'));
+if(!catalogue.length)byId('selection').append(make('p','catalogue-empty','The collection will appear here when pieces are available.'));
 
 const journal = byId('journal-track');
-const editorial=scenes?.editorial?.length ? scenes.editorial.map(x=>({...x,kind:'editorial'})) :
-  [['model',2],['editorial',1],['editorial',2],['model',6],['editorial',3],['model',1],['model',4],['editorial',4],['model',5],['editorial',5],['model',3]].map(([kind,i],n)=>({image:media(kind,i),caption:'Generated study '+(n+1),kind}));
-byId('journal-source').hidden=Boolean(scenes?.editorial?.length);
+const editorial=catalogue.filter(p=>p.worn).map(p=>({image:p.worn,caption:p.name,kind:'model'}));
+byId('journal').hidden=!editorial.length;
+byId('journal-source').hidden=true;
 for(const {image,caption,kind} of editorial){
   const photo=make('button','journal-photo '+kind);
   const label=caption||'Editorial photograph';
@@ -296,12 +289,12 @@ const galleryVisibility = () => {
   byId('journal-next').disabled = journal.scrollLeft > journal.scrollWidth - journal.clientWidth - 2;
 };
 function measureJournal() {
-  journalRange = journal.scrollWidth - journal.clientWidth;
+  journalRange = Math.max(0,journal.scrollWidth - journal.clientWidth);
   byId('journal').style.setProperty('--travel', (reducedMotion.matches ? 0 : journalRange) + 'px');
 }
-journal.addEventListener('scroll', galleryVisibility, {passive:true});
-window.addEventListener('resize', () => {measureJournal(); galleryVisibility();});
-reducedMotion.addEventListener('change', measureJournal);
+journal.addEventListener('scroll', galleryVisibility, {passive:true,signal});
+window.addEventListener('resize', () => {measureJournal(); galleryVisibility();},{signal});
+reducedMotion.addEventListener('change', measureJournal,{signal});
 measureJournal();
 galleryVisibility();
 
@@ -316,12 +309,12 @@ document.querySelectorAll('[data-close]').forEach(button => {
 document.querySelectorAll('#editorial').forEach(dialog => {
   dialog.addEventListener('close', () => {
     if (!document.querySelector('dialog[open]')) document.documentElement.style.overflow = '';
-  });
+  },{signal});
   dialog.addEventListener('click', event => {
     if (event.target !== dialog) return;
     const rect = dialog.getBoundingClientRect();
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
-  });
+  },{signal});
 });
 function preview(src,label){
   byId('editorial-image').hidden=false;
@@ -331,8 +324,8 @@ function preview(src,label){
   showDialog('editorial');
 }
 function openProduct(product){
-  if(product.demo && !product.id)preview(product.worn||product.image,product.name+' · generated motion study');
-  else if(!window.FormFourStore.openProduct(product.id))toast('This piece is currently unavailable.');
+  if(!product||!window.FormFourStore.openProduct(product.id))toast('This piece is currently unavailable.');
 }
+return ()=>{listeners.abort();cleanups.forEach(fn=>fn());};
 }
 })();

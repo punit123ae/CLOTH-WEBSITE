@@ -10,12 +10,6 @@
   const compact = matchMedia('(max-width: 700px)');
   const wrap = (n, length) => ((n % length) + length) % length;
   const hex = (value, fallback) => /^#[0-9a-f]{6}$/i.test(value || '') ? value : fallback;
-  const sceneImage = path => typeof path === 'string' && /^\/scene-media\/[0-9a-f]{48}$/.test(path);
-  const synthetic = [["Signature Oversized Tee","Black","#393837"],["Essential Cotton Tee","Ivory","#e5e0d4"],["Urban Hoodie","Charcoal","#55534f"],["Studio Overshirt","Olive","#6d7157"],["Classic Polo","Burgundy","#754350"],["Studio Overshirt — Layered","Olive","#6d7157"]].map(([name, colour, ground], i) => ({
-    id:'study-' + i, name, colour, ground, sample:true,
-    shirt:'/scene-test/shirt-' + (i + 1) + '.webp',
-    model:'/scene-test/model-' + (i + 1) + '.webp'
-  }));
   let goods = [], nodes = [], signature = '', currency = 'INR', sceneData;
   const failedMedia = new Set();
   let width = 1, height = 1, itemWidth = 1, stride = 1;
@@ -101,7 +95,6 @@
   function draw(dt, snap = false) {
     const selected = active !== null;
     const mobile = compact.matches;
-    const demo = goods === synthetic;
     const focusX = width * (mobile ? .5 : .38);
     const follow = reduced.matches || snap ? 1 : 1 - Math.exp(-dt * 10);
     const centered = nodes.length ? wrap(Math.round(destination ?? position), nodes.length) : 0;
@@ -112,7 +105,7 @@
       const x = selected ? focusX + rel * width * (mobile ? .92 : .51) : overviewX(i);
       let scale = 1;
       if (focused) {
-        const mobilePortion = demo ? (onModel ? .30 : .35) : (onModel ? .26 : .34);
+        const mobilePortion = onModel ? .26 : .34;
         const available = height * (mobile ? mobilePortion : (onModel ? .49 : .57));
         scale = Math.min(available / node.artHeight, (mobile ? .69 : .36) * width / itemWidth);
         if (zoomed) scale *= mobile ? 1.11 : 1.19;
@@ -124,7 +117,7 @@
       node.alpha += (alpha - node.alpha) * follow;
       const yaw = reduced.matches ? 0 : hovered === i && !selected && !pointer ? -78 : 0;
       node.angle += (yaw - node.angle) * follow;
-      const sway = demo ? 0 : Math.sin(position * .9 + i * .8) * 1.25;
+      const sway = Math.sin(position * .9 + i * .8) * 1.25;
       const swing = reduced.matches || selected ? 0 : Math.max(-6, Math.min(6, drift * 1.3)) + sway;
       const shown = focused || (node.alpha > .01 && node.x > -itemWidth && node.x < width + itemWidth);
       if (shown !== node.shown) {
@@ -149,7 +142,7 @@
   }
   function frame(now) {
     raf = 0;
-    if (blocked()) { last = 0; return; }
+    if (!nodes.length || blocked()) { last = 0; return; }
     const dt = Math.min(.045, (now - (last || now - 16)) / 1000);
     last = now;
     if (active === null && !pointer) {
@@ -159,7 +152,7 @@
       } else if (Math.abs(drift) > .012) {
         position = wrap(position + drift * dt, nodes.length);
         drift *= Math.exp(-dt * 5.3);
-      } else if (autoplay()) position = wrap(position + dt * (goods === synthetic ? .21 : speed / stride),nodes.length);
+      } else if (autoplay()) position = wrap(position + dt * (speed / stride),nodes.length);
     }
     draw(dt);
     if (settling || destination !== null || (active === null && Math.abs(drift) > .012) || autoplay()) start();
@@ -173,6 +166,7 @@
     drift = 0; destination = position + delta; start();
   }
   function step(dir) {
+    if(!nodes.length)return;
     drift = 0;
     destination = Math.round(destination ?? position) + dir;
     start();
@@ -219,6 +213,7 @@
     return label;
   }
   function inspect(index, moveFocus = true, keepSize = '') {
+    if(!nodes.length)return;
     active = wrap(index, nodes.length); hovered = null; onModel = false; zoomed = false;
     drift = 0; destination = null;
     const g = current();
@@ -231,7 +226,7 @@
     $('product-name').textContent = g.name;
     $('price').textContent = p ? money(p.price,currency) : '';
     $('count').textContent = String(active % goods.length + 1).padStart(2,'0') + ' / ' + String(goods.length).padStart(2,'0');
-    $('description').textContent = p?.description || 'Demonstration only · not for sale.';
+    $('description').textContent = p?.description || '';
     $('feedback').textContent = '';
     const variants = p?.group_id ? goods.filter(x => x.product?.group_id === p.group_id && x.sample === g.sample) : [g];
     $('variant-field').hidden = variants.length < 2;
@@ -289,19 +284,9 @@
   }
   function update(data) {
     sceneData = data;
-    const {products, scenes, settings} = data;
-    const catalogue = new Map(products.filter(p => p.active !== false && p.active !== 0 && !p.id.startsWith('demo-')).map(p => [p.id,p]));
-    const ready = [];
-    // The hanger and worn views are a matched pair. Ordinary product photos belong in the shop.
-    for (const {productId, cutout, model, background} of scenes?.garments || []) {
-      const p = catalogue.get(productId);
- if (!p || !sceneImage(cutout) || failedMedia.has(cutout)) continue;
- const approved=p.studio_image;
- const image=typeof approved==='string'&&/^\/studio-image\/[a-f0-9]{48}$/.test(approved)&&!failedMedia.has(approved)?approved:model;
- if ((image===model&&!sceneImage(model))||failedMedia.has(image)) continue;
- ready.push({id:p.id, name:p.name, product:p, colour:p.colour_name || '', ground:hex(background,hex(p.color,'#d7c5ae')), shirt:cutout, model:image});
-    }
-    const next = ready.length ? ready : synthetic;
+    const {products, settings} = data;
+    const next = sceneCatalogue(products).filter(p=>['hood','coat','shirt','dress','trouser'].includes(p.kind)&&!failedMedia.has(p.image))
+      .map(p=>({id:p.id,name:p.name,product:p,colour:p.colour_name||'',ground:hex(p.color,'#d7c5ae'),shirt:p.image,model:failedMedia.has(p.worn)?'':p.worn}));
     const key = JSON.stringify([settings?.currency,next]);
     if (signature === key) return;
     signature = key;
@@ -313,12 +298,13 @@
     leave(false);
     goods = next;
     hovered = null; pointer = null; drift = 0; destination = null;
-    const demo = goods === synthetic;
-    room.classList.toggle('hr-demo', demo);
-    $('demo-notice').hidden = !demo;
-    $('demo-shop').hidden = !demo;
-    $('demo-detail-shop').hidden = !demo;
-    const count = demo ? goods.length : Math.ceil(7 / goods.length) * goods.length;
+    room.classList.remove('hr-demo');
+    $('demo-notice').hidden = Boolean(goods.length);
+    $('demo-shop').hidden = Boolean(goods.length);
+    $('demo-detail-shop').hidden = true;
+    $('guidance').hidden=!goods.length;
+    room.querySelector('.hr-transport').hidden=!goods.length;
+    const count = goods.length ? Math.ceil(7 / goods.length) * goods.length : 0;
     nodes = Array.from({length:count}, (_,i) => piece(goods[i % goods.length],i));
     $('pieces').replaceChildren(...nodes.map(node=>node.button));
     const center = goods.findIndex(g=>g.id === centerId);
@@ -326,7 +312,7 @@
     measure();
     const prior = goods.findIndex(g=>g.id === old);
     if (prior >= 0) inspect(prior, focusBefore && !room.contains(document.activeElement), selectedSize);
-    else if (focusBefore && !room.contains(document.activeElement)) $('rail-prev').focus({preventScroll:true});
+    else if (goods.length && focusBefore && !room.contains(document.activeElement)) $('rail-prev').focus({preventScroll:true});
   }
 
   $('back').onclick = () => leave();
@@ -379,14 +365,14 @@
     reflectPause();
   };
   stage.addEventListener('wheel', e => {
-    if (active !== null || e.ctrlKey || (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
+    if (!nodes.length || active !== null || e.ctrlKey || (!e.shiftKey && Math.abs(e.deltaX) <= Math.abs(e.deltaY))) return;
     e.preventDefault();
     const value = e.deltaX || e.deltaY;
     const px = value * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? width : 1);
     destination = (destination ?? position) + px / stride; drift = 0; start();
   }, {passive:false});
   stage.addEventListener('pointerdown', e => {
-    if (active !== null || !e.isPrimary || e.button !== 0) return;
+    if (!nodes.length || active !== null || !e.isPrimary || e.button !== 0) return;
     pointer = {id:e.pointerId, x:e.clientX, origin:e.clientX, y:e.clientY, time:e.timeStamp};
     dragged = false; drift = 0; destination = null;
   });
@@ -410,7 +396,7 @@
   }
   window.addEventListener('pointerup',finishPointer); window.addEventListener('pointercancel',finishPointer);
   room.addEventListener('keydown', e => {
-    if (modal?.open || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input, select')) return;
+    if (!nodes.length || modal?.open || e.altKey || e.ctrlKey || e.metaKey || e.target.matches('input, select')) return;
     if (e.key === 'Escape' && active !== null) { e.preventDefault(); leave(); }
     const direction = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
     if (!direction) return;

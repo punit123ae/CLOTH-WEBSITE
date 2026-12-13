@@ -17,26 +17,26 @@
   <header class="scene-mast" id="top"><a class="scene-brand" href="/" data-brand>FORM FOUR</a><nav class="scene-links" aria-label="Shop the scenes"><a href="/#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a></nav><div class="scene-actions"><button id="account" type="button">Account</button><button id="wishlist" type="button">Saved <span id="savedCount">0</span></button><button id="bag" type="button">Bag <span id="bagCount">0</span></button></div></header>
   <main class="set">
     <section class="stage" aria-label="Interactive outfit lineup" tabindex="0">
-      <div class="headline"><h1>Fitting room</h1><p id="stage-caption">Explore each look, piece by piece.</p></div>
+      <div class="headline"><h1>Fitting room</h1><p id="stage-caption">Product fittings will appear here once their studio images are approved.</p></div>
       <div class="focused-heading" hidden><small id="focus-number"></small><h2 id="focus-title"></h2></div>
       <button class="return" type="button" hidden aria-label="Return to lineup">↙ <span>Lineup</span></button>
       <div class="figures"></div>
       <div class="pins" hidden aria-label="Outfit pieces"></div>
-      <nav class="look-navigation" aria-label="Choose an outfit">
+      <nav class="look-navigation" aria-label="Choose an outfit" hidden>
         <button type="button" class="arrow" id="previous" aria-label="Previous look">←</button>
         <div class="stops"></div>
         <button type="button" class="arrow" id="next" aria-label="Next look">→</button>
       </nav>
-      <button type="button" id="inspect" class="inspect">Inspect look <span aria-hidden="true">↗</span></button>
+      <button type="button" id="inspect" class="inspect" hidden>Inspect look <span aria-hidden="true">↗</span></button>
     </section>
     <aside class="side" aria-label="Outfit products">
       <div class="inventory">
         <div class="inventory-title"><h2 id="inventory-title"></h2><span id="piece-count"></span></div>
         <div id="products"></div>
-        <button type="button" class="add" id="shop-look">Shop complete look ↗</button>
+        <button type="button" class="add" id="shop-look" hidden>Shop this piece ↗</button>
       </div>
     </aside>
-    <button type="button" id="mobile-products" aria-haspopup="dialog"><span id="mobile-name"></span><span id="mobile-count"></span></button>
+    <button type="button" id="mobile-products" aria-haspopup="dialog" hidden><span id="mobile-name"></span><span id="mobile-count"></span></button>
   </main>
   <dialog class="sheet" id="products-dialog" aria-label="Outfit pieces"><div class="sheet-top"><button type="button" class="close-sheet">Close ×</button></div><div id="sheet-content"></div></dialog>
   <dialog class="bundle" id="bundle-dialog" aria-labelledby="bundle-name"><div class="bag-head"><h2 id="bundle-name">Complete look</h2><button type="button" class="close-sheet">Close ×</button></div><form id="bundle-form"><div id="bundle-sizes"></div><button type="submit" class="add">Add look to bag</button></form></dialog>

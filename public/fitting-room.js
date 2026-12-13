@@ -1,12 +1,7 @@
 (() => {
   "use strict";
 
-  const demoLooks=[["Concrete morning","Signature Oversized Tee","Relaxed Cargo","Studio Sneakers"],["Soft light","Essential Cotton Tee","Wide Leg Denim","Studio Sneakers"],["After hours","Urban Hoodie","Relaxed Cargo","Studio Sneakers"],["Field notes","Studio Overshirt","Wide Leg Denim","Studio Sneakers"],["Sunday edit","Classic Polo","Relaxed Cargo","Studio Sneakers"],["City layers","Studio Overshirt","Wide Leg Denim","Studio Sneakers"]].map(([title,...names],i)=>({
-    title,image:asset('model',i),demo:true,
-    items:names.map((name,j)=>({name,image:asset(['shirt','trouser','shoe'][j],i),x:[54,47,57][j],y:[29,62,94][j]}))
-  }));
-  let looks=[], catalogue=new Map();
-  function asset(type,index){return '/scene-test/'+type+'-'+(index+1)+'.webp'}
+  let looks=[], catalogue=new Map(), signature=null;
   const find = selector => document.querySelector(selector);
   const figures = find(".figures");
   const stage = find(".stage");
@@ -25,9 +20,8 @@
   let expanded=-1,stageWidth=1,stageHeight=1;
   function pieces(index){
     return looks[index].items.map(item=>{
-      if(looks[index].demo)return {...item,demo:true,stock:{}};
       const product=catalogue.get(item.productId);
-      return product ? {...item,...product,image:product.image||''} :
+      return product ? {...item,...product,image:product.original_image||product.image||''} :
         {...item,name:'Unavailable piece',stock:{}};
     });
   }
@@ -122,7 +116,7 @@
       actor.style.pointerEvents = alpha<.12 || focused ? "none" : "";
     });
     // Pin coordinates follow the active figure's enlarging silhouette.
-    if (focused) {
+    if (focused && actors[active]) {
       const center = stageCenter()+lateralOffset(distance(active,position));
       const baseline = stageHeight*(.87+.052*focusDepth);
       const height=stageHeight*.65*(1+.21*focusDepth);
@@ -163,6 +157,7 @@
   reduced.addEventListener("change",()=>{animate();syncCinema();});
 
   function setFocus(value) {
+    if(!looks.length)return;
     focused = value;
     stage.classList.toggle("focused",value);
     find(".headline").hidden = value;
@@ -181,6 +176,7 @@
     animate();
   }
   function selectLook(index, nextTarget) {
+    if(!looks.length)return;
     active = wrap(index); target = nextTarget ?? position+distance(active,position);
     expanded = -1;
     refresh();
@@ -191,6 +187,7 @@
     const dest = Math.round(target)+delta; selectLook(wrap(dest),dest);
   }
   function refresh() {
+    if(!looks.length)return;
     const look = looks[active];
     stops.forEach((stop,i) => stop.setAttribute("aria-current",String(active===i)));
     actors.forEach((actor,i) => { actor.tabIndex = active===i && !focused ? 0 : -1; });
@@ -216,9 +213,11 @@
     return .2126*linear[0]+.7152*linear[1]+.0722*linear[2]<.179;
   }
   function renderProducts(){
-    const list=find('#products'),current=pieces(active),demo=looks[active].demo;
+    if(!looks.length)return;
+    const list=find('#products'),current=pieces(active),demo=false;
     list.replaceChildren();
     find('#shop-look').hidden=demo;
+    find('#shop-look').textContent='Shop this piece ↗';
     find('#shop-look').disabled=!current.every(inStock);
     current.forEach((piece,part)=>{
       const article=el('article',undefined,'product');
@@ -270,6 +269,7 @@
   }
   function expandProduct(part) { expanded = part; renderProducts(); }
   function showSheet() {
+    if(!looks.length)return;
     find("#sheet-content").append(inventory);
     if (!sheet.open) sheet.showModal();
   }
@@ -279,6 +279,7 @@
 
   let bundleItems=[];
   find('#shop-look').onclick=()=>{
+    if(!looks.length)return;
     bundleItems=pieces(active);
     if(!bundleItems.every(inStock))return;
     const fields=find('#bundle-sizes');fields.replaceChildren();
@@ -348,11 +349,30 @@
     const now = performance.now();
     if (now-wheelAt>340) {step(Math.sign(delta)); wheelAt = now;}
   },{passive:false});
-  window.FormFourFitting={update({products,scenes}){
-    catalogue=new Map(products.filter(p=>!p.id.startsWith('demo-')).map(p=>[p.id,p]));
-    if(!looks.length){
-      looks=scenes?.outfits?.length ? scenes.outfits.map(look=>({...look,title:look.name})) : demoLooks;
-      buildCast();
+  window.FormFourFitting={update({products}){
+    const real=sceneCatalogue(products);
+    catalogue=new Map(real.map(p=>[p.id,p]));
+    const next=real.filter(p=>p.worn).map(p=>({title:p.name,image:p.worn,items:[{productId:p.id,x:50,y:p.kind==='trouser'?67:p.kind==='footwear'?92:p.kind==='dress'?48:32}]}));
+    const key=JSON.stringify(next);
+    if(key!==signature){
+      const currentId=looks[active]?.items[0]?.productId;
+      clearCinema();if(frame)cancelAnimationFrame(frame);frame=0;previousTime=0;
+      if(sheet.open)sheet.close();if(bundle.open)bundle.close();
+      gesture=null;stage.classList.remove('dragging','focused');focused=false;focusDepth=0;expanded=-1;
+      looks=next;signature=key;active=Math.max(0,looks.findIndex(look=>look.items[0].productId===currentId));position=target=active;
+      buildCast();pins.replaceChildren();hotspots=[];
+      find('.headline').hidden=false;find('.focused-heading').hidden=true;find('.return').hidden=true;pins.hidden=true;
+    }
+    const empty=!looks.length;
+    find('.look-navigation').hidden=empty||focused;
+    find('.inspect').hidden=empty||focused;
+    find('#mobile-products').hidden=empty;
+    find('#shop-look').hidden=empty;
+    if(empty){
+      find('#stage-caption').textContent='Product fittings will appear here once their studio images are approved.';
+      find('#inventory-title').textContent='No fittings available';
+      find('#piece-count').textContent='';find('#products').replaceChildren();
+      return;
     }
     refresh();measure();
   }};
