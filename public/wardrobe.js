@@ -20,7 +20,7 @@ const scenesByProduct=new Map((scenes?.garments||[]).map(row=>[row.productId,row
 const wornByProduct=new Map((scenes?.outfits||[]).flatMap(look=>look.items.map(item=>[item.productId,look.image])));
 const catalogue=products.map(p=>{
  const scene=scenesByProduct.get(p.id);
- return {...p,image:scene?.cutout||p.image||garment(p).src,worn:scene?.model||wornByProduct.get(p.id)||p.worn||''};
+ return {...p,image:scene?.cutout||p.pair_image||p.original_image||p.image||garment(p).src,worn:p.studio_image||scene?.model||wornByProduct.get(p.id)||p.worn||''};
 });
 const byProduct=new Map(catalogue.map(p=>[p.id,p]));
 const rail=[...new Set([...(scenes?.garments||[]).map(x=>x.productId),...products.filter(p=>p.collection==='rail'&&p.image).map(p=>p.id)])]
@@ -199,6 +199,15 @@ function createProductCard(product, wornFirst) {
   photo.append(flat);
   if(worn){worn.className='worn';photo.append(worn);if(wornFirst)photo.classList.add('worn-first')}
   else photo.classList.add('flat-only');
+  if(worn){
+    let film=null,timer=0;
+    const enter=()=>{clearTimeout(timer);
+      if(!film&&flat.naturalWidth&&worn.naturalWidth&&window.FormFourCinema){const ctrl=FormFourCinema.attach(photo,flat,worn,{pair:true,start:wornFirst?1:0,stage:button});if(ctrl)film={ctrl}}
+      film?.ctrl.setMode(!wornFirst)};
+    const leave=()=>{if(!film)return;film.ctrl.setMode(!!wornFirst);timer=setTimeout(()=>{film?.ctrl.destroy();film=null},900)};
+    button.addEventListener('pointerenter',enter);button.addEventListener('focus',enter);
+    button.addEventListener('pointerleave',leave);button.addEventListener('blur',leave);
+  }
   const meta = make('span', 'product-meta', product.name);
   const price=make('small','',product.id.startsWith('demo-')?'Sample':money(product.price));
   price.dataset.priceOf=product.id;

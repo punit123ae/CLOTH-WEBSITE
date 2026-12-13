@@ -1,0 +1,9 @@
+/* Cross-document transitions between Home, Wardrobe and Fitting Room.
+   Progressive enhancement: browsers without view transitions navigate normally. */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:ffLeave .55s cubic-bezier(.7,0,.3,1) both}
+::view-transition-new(root){animation:ffEnter .75s cubic-bezier(.16,1,.3,1) both}
+@keyframes ffLeave{to{opacity:0;transform:scale(.96);filter:blur(4px)}}
+@keyframes ffEnter{from{clip-path:inset(100% 0 0 0);transform:translateY(4vh)}to{clip-path:inset(0);transform:none}}
+.wordmark{view-transition-name:ff-wordmark}
+@media(prefers-reduced-motion:reduce){@view-transition{navigation:none}}

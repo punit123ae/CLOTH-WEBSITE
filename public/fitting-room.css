@@ -83,3 +83,7 @@ dialog::backdrop{background:#282a2452}
 .stops{position:relative;max-width:min(27vw,340px);overflow-x:auto;scrollbar-width:none}.stop{flex:none}
 @media(max-width:720px){.stops{max-width:40vw}}
 .product-detail label{display:grid;gap:5px;margin-bottom:8px;font-size:12px}.product-detail select{max-width:100%}.product-detail .plain{margin-top:7px}.side>.inventory{height:auto;min-height:100%}.pin:disabled{opacity:.5}
+
+/* Preserve the original image and hotspot geometry whenever cinema is unavailable. */
+.figure.ff-gl > img{opacity:0}
+.figure .ff-cinema[hidden]{display:none!important}

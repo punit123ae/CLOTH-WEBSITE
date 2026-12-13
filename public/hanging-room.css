@@ -155,3 +155,6 @@
   #rail #hr-speed-control { display:none; }
   #rail .hr-size span { height:38px; }
 }
+
+.ff-gl img { opacity: 0 !important; }
+.ff-cinema { filter: drop-shadow(3px 9px 8px rgba(52,38,22,.18)); }

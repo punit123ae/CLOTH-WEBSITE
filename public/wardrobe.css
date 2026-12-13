@@ -116,3 +116,6 @@ fieldset{padding:0;margin:20px 0;border:0}legend{font-size:13px;margin-bottom:7p
 .wardrobe-page .product-card .product-photo{border:0;border-radius:0}
 
 .product-photo.flat-only .flat{opacity:1!important}
+
+.ff-gl img{opacity:0!important}
+.ff-cinema{pointer-events:none}

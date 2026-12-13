@@ -8,7 +8,8 @@ const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 /* ---------- helpers ---------- */
 const ICONS={dashboard:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',analytics:'M4 20V10M10 20V4M16 20v-7M22 20H2',orders:'M6 7h12l1 14H5zM9 10V6a3 3 0 0 1 6 0v4',customers:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7',payments:'M2 5h20v14H2zM2 10h20M6 15h4',products:'M8 3 2 7l3 4 2-1v11h10V10l2 1 3-4-6-4a4 4 0 0 1-8 0z',collections:'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',samples:'M9 3h6M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-10V3M7 15h10',branding:'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-3s0-3 2.500-3h2c2 0 3-1 3-3 0-5-4-9-9-9zM7 12h.01M9 8h.01M15 8h.01',support:'M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4'};
 ICONS.campaign='M3 4h18v16H3zM7 15l3-4 3 2 3-5 3 7M7 8h.01';
-const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces'}],['Store',{campaign:'Campaign Studio',branding:'Branding',support:'Legal & support'}]];
+ICONS.aiStudio='M4 4h16v16H4zM7 15l3-4 3 3 2-2 2 3M15 8h.01';
+const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces',aiStudio:'AI Studio'}],['Store',{campaign:'Campaign Studio',branding:'Branding',support:'Legal & support'}]];
 const TITLES=Object.assign({},...NAV.map(g=>g[1]));
 function icon(k){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',ICONS[k]);s.append(p);return s}
 const sample=p=>p.id.startsWith('demo-'),units=p=>Object.values(p.stock).reduce((a,b)=>a+b,0),isLow=p=>Object.values(p.stock).some(n=>n<=LOW),name=k=>settings[k]||k;
@@ -208,6 +209,10 @@ function productDrawer(p,copy){
   const draft={image:o.image,pair:o.pair_image||'',images:[...(o.images||[])],spots:(o.hotspots||[]).map(h=>({...h}))};let dirty=!!copy;
   const changed=()=>dirty=true;
   const f=el('form',undefined,'form'),[ln,n]=field('Name','text',o.name),[lc,c]=select('Collection',COLLECTIONS.map(k=>[k,name(k)]),o.collection),[lp,price]=field('Price ('+settings.currency+')','number',o.price/100),[lco,colour]=field('Colour','color',o.color),[lk,kind]=select('Garment type',[['hood','Hoodie'],['coat','Coat'],['shirt','Shirt'],['dress','Dress'],['trouser','Trouser'],['footwear','Footwear']],o.kind),[ld,desc]=area('Description',o.description),[la,visible]=select('Visibility',[['yes','Visible in store'],['no','Hidden']],o.active?'yes':'no');
+  const studioMeta=state.studio?.find(row=>row.product_id===o.id);
+  const useStudio=Array.isArray(state.studio)&&!(p&&sample(p));
+  const [modelLabel,model]=select('AI Studio model',[['','None'],['male','Male · adult'],['female','Female · adult']],studioMeta?.gender||'');
+  const [categoryLabel,category]=select('AI Studio garment category',[['','None'],['upper','Upper body'],['lower','Lower body'],['full','Full body'],['footwear','Footwear']],studioMeta?.category||'');
   n.required=true;n.maxLength=100;price.min=0;price.step='.01';price.required=true;desc.maxLength=2000;
   const sizes=box('sizes'),sizeRow=(k='',v=0)=>{const [a,key]=field('Size','text',k),[b,qty]=field('Stock','number',v);key.maxLength=12;key.required=true;qty.min=0;qty.max=100000;qty.step=1;qty.required=true;const row=box('size-row',a,b,btn('Remove',()=>{if(sizes.children.length>1){row.remove();changed()}},'link danger'));return row};
   sizes.append(...Object.entries(o.stock).map(([k,v])=>sizeRow(k,v)));
@@ -234,6 +239,7 @@ function productDrawer(p,copy){
   if(p){const hide=btn(p.active?'Hide':'Restore',async()=>{if(await toggle(p,hide))ed.close()},'btn');footer.append(btn('Duplicate',()=>duplicate(p),'btn'),hide,btn('Delete',async()=>{if(await remove(p))ed.close()},'btn red'))}
   f.append(
     part('Details',ln,box('two',lc,lp),box('two',lk,lco),ld,la),
+    useStudio?part('AI Studio',el('p','Optional. Select both fields, save the product, then queue it from AI Studio.','muted'),box('two',modelLabel,categoryLabel)):null,
     part('Sizes and stock',sizes,btn('+ Add size',()=>{if(sizes.children.length<12){sizes.append(sizeRow());changed()}},'link')),
     part('Main photo',main,picker('Drop a photo or choose a file',false,async file=>{const x=await openImageStudio(file,{title:'Product photo',remove:true,fit:true});if(x){draft.image=x;images()}})),
     part('Rack garment cutout (optional)',el('p','Use a manually prepared transparent garment image. Your original product photo stays unchanged. Busy backgrounds are not removed automatically.','muted'),rackCutout),
@@ -246,6 +252,7 @@ function productDrawer(p,copy){
     e.preventDefault();const stock={};
     for(const row of sizes.children){const [k,v]=row.querySelectorAll('input'),key=k.value.trim();if(Object.hasOwn(stock,key))return toast('Each size must be unique.');stock[key]=Number(v.value)}
     const data={id:p?.id,version:p?.version,name:n.value,collection:c.value,price:Math.round(Number(price.value)*100),color:colour.value,kind:kind.value,description:desc.value,stock,image:draft.image,pair_image:draft.pair,active:visible.value==='yes'};
+    if(useStudio){if(Boolean(model.value)!==Boolean(category.value))return toast('Select both AI Studio fields or leave both blank.');data.studio={gender:model.value,category:category.value}}
     if(state.extras)Object.assign(data,{images:draft.images,hotspots:draft.spots});
     if(await act(save,()=>api('admin/product',data),'Product saved'))ed.close();
   };
@@ -479,7 +486,7 @@ function support(){
   root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. The store has no ticket inbox, so customers contact you directly.'),
     settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']]));
 }
-const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,campaign:campaignStudio,branding,support};
+const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,aiStudio:()=>renderAIStudio(),campaign:campaignStudio,branding,support};
 
 $('#collapse').onclick=()=>remember('ff-admin-mini',document.body.classList.toggle('mini')?'1':'0');
 $('#menu').onclick=()=>document.body.classList.add('menu-open');

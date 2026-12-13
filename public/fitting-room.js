@@ -39,15 +39,25 @@
     return el;
   }
 
-  let actors=[],stops=[],hotspots=[];
+  let actors=[],stops=[],hotspots=[],cinema=null;
+  function clearCinema(){if(cinema){cinema.ctrl.destroy();cinema=null;}}
+  function syncCinema(){
+    const actor=actors[active],image=actor?.querySelector('img');
+    if(!focused||reduced.matches||!image?.naturalWidth||!window.FormFourCinema){clearCinema();return;}
+    if(cinema?.actor===actor)return;
+    clearCinema();
+    const ctrl=window.FormFourCinema.attach(actor,image,null,{modelOnly:true,stage});
+    if(ctrl)cinema={actor,ctrl};
+  }
   function buildCast(){
+    clearCinema();
     figures.replaceChildren();find('.stops').replaceChildren();
     actors=looks.map((look,i)=>{
       const actor=button('','figure');
       actor.setAttribute('aria-label','Inspect '+look.title);
       const img=new Image();
       img.src=look.image;img.draggable=false;img.alt=look.title;
-      img.addEventListener('load',animate);
+      img.addEventListener('load',()=>{animate();syncCinema();});
       img.addEventListener('error',()=>{
         actor.classList.add('missing-image');img.hidden=true;
         actor.append(document.createTextNode('Photograph unavailable'));
@@ -150,7 +160,7 @@
     stageWidth = stage.clientWidth; stageHeight = stage.clientHeight; paint();
   }
   new ResizeObserver(measure).observe(stage);
-  reduced.addEventListener("change",animate);
+  reduced.addEventListener("change",()=>{animate();syncCinema();});
 
   function setFocus(value) {
     focused = value;
@@ -167,12 +177,14 @@
     } else if (document.activeElement===find(".return") || pins.contains(document.activeElement)) {
       actors[active].focus({preventScroll:true});
     }
+    syncCinema();
     animate();
   }
   function selectLook(index, nextTarget) {
     active = wrap(index); target = nextTarget ?? position+distance(active,position);
     expanded = -1;
     refresh();
+    syncCinema();
     animate();
   }
   function step(delta) {

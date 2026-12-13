@@ -97,6 +97,10 @@ tbody tr:last-child td{border:0}
 .product>strong{overflow-wrap:anywhere}
 details summary{cursor:pointer;color:var(--muted);margin-bottom:10px}
 .form{display:flex;flex-direction:column;gap:14px;max-width:640px}
+.form.studio-admin{max-width:1040px}
+.studio-consent{display:flex;align-items:flex-start;gap:8px;font-size:14px}
+.studio-consent input{flex:none;margin-top:3px}
+.studio-admin input[type=file]{min-width:0;max-width:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 fieldset{border:0;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
 legend{font:18px Georgia,serif;padding-right:10px;float:left;width:100%}

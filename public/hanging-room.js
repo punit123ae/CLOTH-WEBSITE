@@ -191,9 +191,21 @@
     node.classList.toggle('hr-show-model', showWorn && onModel);
     node.classList.toggle('hr-zoomed', zoomed);
     node.setAttribute('aria-label',(zoomed ? 'Zoom out of ' : 'Zoom in on ') + current().name);
+    cinema(node, showWorn && onModel);
     $('view').textContent = onModel ? 'On hanger' : 'On model';
     $('view').setAttribute('aria-pressed', String(onModel));
     start();
+  }
+  let film = null;
+  function cinema(node, model) {
+    const host = node.querySelector('.hr-armature'), cloth = host?.querySelector('.hr-cloth'), worn = host?.querySelector('.hr-worn');
+    const modelReady = Boolean(worn?.naturalWidth);
+    if (film && (film.host !== host || film.modelReady !== modelReady)) { film.ctrl.destroy(); film = null; }
+    if (!film && host && window.FormFourCinema && cloth?.naturalWidth) {
+      const ctrl = FormFourCinema.attach(host, cloth, worn?.naturalWidth ? worn : null, {demo: room.classList.contains('hr-demo'), stage, start: model ? 1 : 0, getSway: () => (nodes[active]?.angle || 0) / 12});
+      if (ctrl) film = {host, ctrl, modelReady};
+    }
+    film?.ctrl.setMode(model);
   }
   function sizeInput(size, quantity) {
     const label = document.createElement('label');
@@ -258,6 +270,7 @@
   function leave(restoreFocus = true) {
     const previous = active;
     if (previous === null) return;
+    film?.ctrl.destroy(); film = null;
     active = null; position = previous; destination = null;
     room.classList.remove('hr-inspecting');
     room.style.removeProperty('--ground'); room.style.removeProperty('--tone');
@@ -282,8 +295,11 @@
     // The hanger and worn views are a matched pair. Ordinary product photos belong in the shop.
     for (const {productId, cutout, model, background} of scenes?.garments || []) {
       const p = catalogue.get(productId);
-      if (!p || !sceneImage(cutout) || !sceneImage(model) || failedMedia.has(cutout) || failedMedia.has(model)) continue;
-      ready.push({id:p.id, name:p.name, product:p, colour:p.colour_name || '', ground:hex(background,hex(p.color,'#d7c5ae')), shirt:cutout, model});
+ if (!p || !sceneImage(cutout) || failedMedia.has(cutout)) continue;
+ const approved=p.studio_image;
+ const image=typeof approved==='string'&&/^\/studio-image\/[a-f0-9]{48}$/.test(approved)&&!failedMedia.has(approved)?approved:model;
+ if ((image===model&&!sceneImage(model))||failedMedia.has(image)) continue;
+ ready.push({id:p.id, name:p.name, product:p, colour:p.colour_name || '', ground:hex(background,hex(p.color,'#d7c5ae')), shirt:cutout, model:image});
     }
     const next = ready.length ? ready : synthetic;
     const key = JSON.stringify([settings?.currency,next]);

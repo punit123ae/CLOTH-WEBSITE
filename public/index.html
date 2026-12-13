@@ -16,6 +16,8 @@
   <link rel="stylesheet" href="/runway.css">
   <link rel="stylesheet" href="/experience.css">
   <link rel="stylesheet" href="/campaign-experience.css">
+  <link rel="stylesheet" href="/showroom.css">
+  <link rel="stylesheet" href="/transitions.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script defer src="/shared.js"></script>
   <script defer src="/app.js"></script>
@@ -24,16 +26,19 @@
   <script defer src="/shop-v5.js"></script>
   <script defer src="/lookbook-v5.js"></script>
   <script defer src="/studio-v5.js"></script>
-  <script defer src="/hanging-room.js"></script>
+  <script defer src="/cinema.js"></script>
+    <script defer src="/hanging-room.js"></script>
   <script defer src="/atelier.js"></script>
   <script defer src="/runway.js"></script>
   <script defer src="/experience.js"></script>
+  <script defer src="/showroom.js"></script>
 </head>
 <body class="store campaign-store">
   <div class="opening-curtain" aria-hidden="true"><span>FORM <i>/</i> FOUR</span></div>
   <header class="nav site-nav">
     <a class="wordmark" href="#home" data-brand data-logo>FORM FOUR</a>
     <nav aria-label="Main navigation">
+      <a href="#showroom">Atelier</a>
       <a href="#categories">Collections</a>
       <a href="#runway">Archive</a>
       <a href="#rail">Hanging Room</a>
@@ -75,6 +80,20 @@
     </section>
 
     <div class="ticker" aria-label="A considered wardrobe, made to be worn"><span>A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span></div>
+
+    <section class="showroom chapter" id="showroom" aria-labelledby="showroomTitle" hidden>
+      <div class="sr-sticky">
+        <div class="sr-type" aria-hidden="true"><span class="sr-word">form</span></div>
+        <canvas class="sr-canvas" aria-hidden="true"></canvas>
+        <header class="sr-head"><p class="kicker">The suspended atelier</p><h2 id="showroomTitle">Walk the <i>wardrobe.</i></h2><p>Scroll to move through the studio. Each piece hangs as a silk print, catching the air as you pass.</p></header>
+        <div class="sr-fallback" role="list" aria-label="Pieces in the atelier"></div>
+        <div class="sr-hud">
+          <div class="sr-meta" aria-live="polite"><span class="sr-count">00 / 00</span><div><p class="sr-collection"></p><h3 class="sr-name"></h3><p class="sr-price"></p><p class="sr-note" hidden>Study piece · not for sale</p></div></div>
+          <div class="sr-actions"><button type="button" class="sr-prev" aria-label="Previous piece">←</button><button type="button" class="sr-next" aria-label="Next piece">→</button><button type="button" class="sr-inspect">Inspect piece ↗</button></div>
+        </div>
+        <div class="sr-rail" aria-hidden="true"><i></i></div>
+      </div>
+    </section>
 
     <section class="category-chapter chapter" id="categories" aria-labelledby="categoryTitle">
       <div class="category-heading">
