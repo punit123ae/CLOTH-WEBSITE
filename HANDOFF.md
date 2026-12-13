@@ -1,0 +1,65 @@
+# FORM FOUR — session handoff
+
+Snapshot: 2026-12-13. Branch `main`, HEAD `acbf5e1` (matches `origin/main` at handoff time).
+Working tree: `public/campaign-experience.css` modified, `HANDOFF.md` untracked. Nothing committed, pushed or deployed.
+
+## Completed changes
+
+A contrast/cascade pass on the campaign storefront. All fixes are scoped to `campaign-experience.css`; no JS, Worker, D1, admin, dependency or asset changes.
+
+1. **Lookbook section restored to its dark theme.** `experience.css`'s `.store .lookbook.section{background:#dcd4c7}` was beating `.campaign-store .lookbook`, leaving ivory headings on beige (~1.3:1). Selector is now `.campaign-store .lookbook.section`, so the section renders dark `#261b14` and the `02` watermark is visible.
+2. **Textile "From the collection" names made readable.** `#textilePieces .hero-card span` inherited dark ink from base `.hero-card span`; added `color:var(--ivory)`.
+3. **Hero index label made readable.** `hero-v5.css`'s `.hero-index span{color:#201e1b}` hid "THE FORM FOUR WARDROBE" on the dark hero. Added `.campaign-store .hero-index span:first-child{color:inherit;font-weight:400}`.
+4. **Shop mobile "Filters" button made readable.** `.campaign-store .outline` forced ivory text on the light shop surface. Added shop-scoped ink color plus an ink hover state.
+5. **Mobile new-arrivals names no longer truncated.** `.arrival-meta` becomes a two-column grid on mobile; names wrap fully, price stays right-aligned.
+
+## Modified files
+
+- `public/campaign-experience.css` — 8 insertions, 5 deletions (uncommitted).
+- `HANDOFF.md` — this file.
+
+## Verification performed
+
+- `npm.cmd test` → **40/40 passed**, 0 failed (run twice after the CSS edits).
+- Playwright Chrome at **1440×900** and **390×844**, against `node tests/preview.mjs` (port 8789): inspected hero, Lookbook, Shop, Textile and New Arrivals screenshots after the fixes.
+- Scripted contrast scan over all visible homepage text → **0 flagged elements** (excluding gradient/media false positives).
+- Mobile overflow check → `scrollWidth 390 = innerWidth 390`.
+- Mobile filter interaction → `aria-expanded="true"`, `#shopPanel` opens.
+- Computed colors verified: Textile name `rgb(244,238,229)`, Lookbook heading `rgb(244,238,229)` on `rgb(38,27,20)`, shop filter ink on paper.
+
+Temporary screenshots were reviewed and deleted. No browser server is left running.
+
+## Pending work and limits
+
+- **Hanging Room is intentionally empty in the local preview.** `shared.js` `sceneCatalogue()` only accepts `/uploads/<48 hex>` and `/studio-image/<48 hex>` assets; the sample catalogue has neither. This is data-dependent, not a code regression. It needs verification with real catalogue uploads in a local D1 fixture — never production data.
+- Not visually verified: Wardrobe, Fitting Room, admin dashboard, checkout flow.
+- Text over photography was reviewed by eye, not by an automated accessibility tool.
+- No screen-reader or 200% zoom pass was run in this session.
+- Production deployment and live data remain untouched and unverified.
+
+## Design references reviewed
+
+- v0 **E-commerce** template category: https://v0.app/templates/ecommerce
+- Premium Luxury E-commerce (editorial/magazine-style, Framer Motion): https://v0.app/templates/premium-luxury-e-commerce-template-Umx1e3VQmpL
+- Thudarum luxury menswear (video hero, ticker, cart animation): https://v0.app/templates/GbCIenQlUAw
+- GZ.STORE (collage hero, marquee, bold typography): https://v0.app/templates/gz-store-bold-gen-z-e-commerce-template-Y20i3BkT3nq
+
+## Important decisions
+
+- **Adapt, do not clone.** The existing V1/V2 identity and real catalogue were preserved. The storefront already implements the strongest applicable reference ideas (cinematic hero, ticker, shoppable Lookbook, product inspect/size/bag).
+- Fixed the actual layering defects first rather than adding another visual layer. The root cause was campaign CSS losing specificity to earlier `experience.css` / `hero-v5.css` rules.
+- No new dependency, API, cron job, payment or billing change.
+- The removed couple/virtual-try-on feature remains removed.
+- Windows tooling: `npm.cmd`, `npx.cmd`, global `playwright-cli.cmd`. Preview: `node tests/preview.mjs` on port 8789.
+
+## Next implementation increment
+
+**Verify the three product rooms with real uploaded assets, then polish the Hanging Room empty/loading state.**
+
+1. Build a synthetic local D1 fixture containing products with valid `/uploads/...` pair images and `/studio-image/...` worn images (no production data, no secrets).
+2. Open Hanging Room, Wardrobe and Fitting Room at 1440px and 390px; check rack motion, hanger alignment, inspect/size/bag flow, empty catalogue, hidden products and broken images.
+3. Fix only verified gaps. Keep the local sample catalogue's empty-state copy as the acceptable fallback.
+
+Fallback increment if real assets are unavailable: Lookbook interaction polish (crossfade between looks, keyboard hotspot behavior, mobile caption spacing) — scoped to `lookbook-v5.*` and `experience.css`.
+
+Do not commit, push, deploy or run `npm run db:remote` without explicit approval.

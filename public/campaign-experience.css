@@ -68,6 +68,7 @@
 .campaign-store .campaign-copy .campaign-cta{margin-top:28px;background:#c1815f;color:#1c130f}
 .campaign-store .campaign-copy .campaign-cta span{font-size:16px;color:#311c12}
 .campaign-store .hero-index{position:static;display:flex;justify-content:space-between;gap:25px;width:min(360px,100%);margin-top:34px;color:#efdfc98c;font-size:8px;letter-spacing:.16em}
+.campaign-store .hero-index span:first-child{color:inherit;font-weight:400}
 .campaign-store .hero-index span:last-child{color:var(--copper-light)}
 .campaign-store .campaign-plates{position:absolute;z-index:4;inset:0;pointer-events:none}
 .campaign-store .campaign-plate{position:absolute;margin:0;overflow:hidden;border:1px solid #e7cfb873;outline:1px solid #f5e5d91c;outline-offset:5px;box-shadow:0 27px 64px #0e0a08aa,0 2px 6px #fff2;transform:rotate(3deg);transition:transform .7s cubic-bezier(.2,.75,.2,1)}
@@ -155,7 +156,7 @@
 .campaign-store #textilePieces .hero-card{position:relative;inset:auto;width:100%;height:auto;max-width:none;max-height:none;min-height:80px;padding:11px 14px;display:grid;grid-template-columns:26px 48px 1fr;align-items:center;gap:13px;transform:none!important;border:1px solid #c5a98a39;background:#33261d;color:var(--ivory);box-shadow:none;text-align:left;animation:none}
 .campaign-store #textilePieces .hero-card small{color:#d6bfa5;font-size:8px}
 .campaign-store #textilePieces .hero-card img{width:48px;height:62px;min-height:0;object-fit:contain;padding:3px;background:#e9dfd2}
-.campaign-store #textilePieces .hero-card span{font:400 15px var(--serif)}
+.campaign-store #textilePieces .hero-card span{font:400 15px var(--serif);color:var(--ivory)}
 .campaign-store #textilePieces .hero-card:hover{border-color:#c28a68;transform:translateY(-2px)!important}
 .campaign-store #textilePieces .hero-empty{color:#d8c6b4}
 .campaign-store .runway{padding-top:clamp(82px,10vw,142px);padding-bottom:clamp(82px,10vw,142px);background:#1d1510;color:var(--ivory)}
@@ -175,6 +176,8 @@
 .campaign-store .shop .section-head>p{color:#685747}
 .campaign-store .shop-bar{display:flex;gap:10px;align-items:center}
 .campaign-store .shop-search,.campaign-store .shop-sort,.campaign-store .shop .outline{border-color:#68493355}
+.campaign-store .shop .outline{color:var(--ink)}
+.campaign-store .shop .outline:hover:not(:disabled){background:var(--ink);color:var(--paper);border-color:var(--ink)}
 .campaign-store .shop-search input,.campaign-store .shop select{background:#f3ece3;border:1px solid #9c80695c;border-radius:0;color:#2d2017}
 .campaign-store .shop .chip{border-color:#8c715c66;border-radius:99px;color:#38281d}
 .campaign-store .shop .chip.active{background:#33251c;color:#f5ece2;border-color:#33251c}
@@ -187,7 +190,7 @@
 .campaign-store .product-meta strong{font-size:11px;color:#4e3728}
 .campaign-store .product-card>small{color:#796856}
 .campaign-store .save{border-radius:50%;background:#eee5da;color:#432d20}
-.campaign-store .lookbook{background:#261b14;color:var(--ivory)}
+.campaign-store .lookbook.section{background:#261b14;color:var(--ivory)}
 .campaign-store .lookbook .section-head .kicker,.campaign-store .studio .section-head .kicker{color:#c7a98d}
 .campaign-store .lookbook .section-head h2,.campaign-store .studio .section-head h2{font:400 clamp(45px,6vw,84px)/.94 var(--serif);color:var(--ivory)}
 .campaign-store .lookbook .section-head>p,.campaign-store .studio .section-head>p{color:#c5b3a1}
@@ -293,9 +296,9 @@
   .campaign-store .arrival-card:nth-child(2){margin-top:23px}
   .campaign-store .arrival-open{height:clamp(205px,70vw,330px)}
   .campaign-store .arrival-open img{padding:5%}
-  .campaign-store .arrival-meta{gap:5px;padding-top:9px}
-  .campaign-store .arrival-meta button{font-size:14px}
-  .campaign-store .arrival-meta strong{font-size:9px}
+  .campaign-store .arrival-meta{display:grid;grid-template-columns:1fr auto;align-items:start;gap:5px 9px;padding-top:9px}
+  .campaign-store .arrival-meta button{max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;font-size:14px;line-height:1.16}
+  .campaign-store .arrival-meta strong{font-size:9px;padding-top:2px}
   .campaign-store .arrival-detail{font-size:7px}
   .campaign-store .textile-chapter{padding:76px 20px 38px}
   .campaign-store .textile-heading{align-items:flex-start;flex-direction:column;gap:12px;margin-bottom:22px}
