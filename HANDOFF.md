@@ -1,6 +1,16 @@
 # FORM FOUR — session handoff
 
-## Latest: AI Studio render quality (2026-12-14)
+## Latest: Cinematic homepage (2026-12-14)
+
+- New `public/home.css` / `home.js`: full-screen menu, phone dock, hide-on-scroll header, opening scene from approved studio photographs, manifesto and three-room scroll story, draggable product rail (up to 10 pieces), new footer, self-hosted OFL fonts. New pieces now sit above the atelier.
+- An owner's custom campaign image or video always replaces the generated opening. Without approved studio imagery the licensed stock hero remains. Story and opening use real products only.
+- The manifesto line and the footer line "Made to be worn, not kept." are new copy, hard-coded; owner should confirm them.
+- References and licences: docs/DESIGN-REFERENCES.md.
+- Verified: `npm test`, headless Chromium with the scene fixture (desktop, laptop, tablet, phones including 320px and landscape, reduced motion, empty catalogue, custom campaign, interactions). Pexels images were blocked in the build environment. Not tested on a physical device or Safari.
+- Wardrobe, Fitting Room, Hanging Room, AI Studio, transparency pipeline and backend unchanged (`tests/adapter.mjs` now serves fonts). Not deployed; no database changes.
+- Possible next step: the homepage is still very long (several older showcase sections repeat the catalogue); consider trimming with the owner.
+
+## AI Studio render quality (2026-12-14)
 
 - `studio-engine.py`: new prompt, low-VRAM flags only when `sd-cli --help` lists them. `studio-quality.py` (new): full-body reference framing, garment trimming, coarse output checks.
 - `studio-runner.py`: up to `render_attempts` (default 2) with low-memory crash retry and new-seed quality retry.

@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/campaign-experience.css">
   <link rel="stylesheet" href="/showroom.css">
   <link rel="stylesheet" href="/transitions.css">
+  <link rel="stylesheet" href="/home.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script defer src="/shared.js"></script>
   <script defer src="/app.js"></script>
@@ -32,6 +33,7 @@
   <script defer src="/runway.js"></script>
   <script defer src="/experience.js"></script>
   <script defer src="/showroom.js"></script>
+  <script defer src="/home.js"></script>
 </head>
 <body class="store campaign-store">
   <div class="opening-curtain" aria-hidden="true"><span>FORM <i>/</i> FOUR</span></div>
@@ -81,6 +83,11 @@
 
     <div class="ticker" aria-label="A considered wardrobe, made to be worn"><span>A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span></div>
 
+    <section class="new-arrivals chapter" id="new-arrivals" aria-labelledby="arrivalTitle">
+      <div class="arrival-heading"><div><p class="kicker">The pieces, photographed</p><h2 id="arrivalTitle">New to the<br><i>wardrobe.</i></h2></div><a class="text-link" href="#shop">View the full collection <span aria-hidden="true">↗</span></a></div>
+      <div class="arrival-gallery" id="newArrivalGrid" aria-live="polite"><p class="arrival-loading">The collection is opening…</p></div>
+    </section>
+
     <section class="showroom chapter" id="showroom" aria-labelledby="showroomTitle" hidden>
       <div class="sr-sticky">
         <div class="sr-type" aria-hidden="true"><span class="sr-word">form</span></div>
@@ -126,10 +133,6 @@
       </div>
     </section>
 
-    <section class="new-arrivals chapter" id="new-arrivals" aria-labelledby="arrivalTitle">
-      <div class="arrival-heading"><div><p class="kicker">The pieces, photographed</p><h2 id="arrivalTitle">New to the<br><i>wardrobe.</i></h2></div><a class="text-link" href="#shop">View the full collection <span aria-hidden="true">↗</span></a></div>
-      <div class="arrival-gallery" id="newArrivalGrid" aria-live="polite"><p class="arrival-loading">The collection is opening…</p></div>
-    </section>
 
     <section id="textile" class="textile-chapter chapter" aria-labelledby="textileTitle">
       <div class="textile-heading"><div><p class="kicker">Touch, translated</p><h2 id="textileTitle">Material in<br><i>motion.</i></h2></div><p>Turn the textile study and watch its light change.</p></div>
@@ -199,7 +202,13 @@
     <section class="closing-note chapter" aria-label="Closing campaign"><div class="closing-image"><img src="https://images.pexels.com/photos/28593649/pexels-photo-28593649/free-photo-of-fashion-editorial-modern-style-in-studio.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1300" alt="Licensed editorial fashion portrait by David Mosquera on Pexels; model is not FORM FOUR talent or an endorser" loading="lazy"></div><div class="closing-copy"><p class="kicker">The last frame</p><h2>Clothing in <i>motion.</i></h2><a href="#shop" class="outline link">Return to the collection <span aria-hidden="true">↑</span></a><small>Editorial stock image by David Mosquera / Pexels · The pictured model does not endorse FORM FOUR.</small></div></section>
   </main>
   <footer class="site-footer chapter">
-    <div class="footer-main"><div><p class="kicker">An independent clothing studio</p><h2 data-brand>FORM FOUR</h2><p id="footerContact">Independent clothing studio.</p><a href="#home" class="footer-up">Back to the first frame ↑</a></div><nav class="footer-links" id="legalLinks" aria-label="Information"><button data-page="faq" type="button">FAQ</button><button data-page="shipping" type="button">Shipping</button><button data-page="returns" type="button">Returns</button><button data-page="privacy" type="button">Privacy</button><button data-page="terms" type="button">Terms</button><button data-page="payment" type="button">Payments</button><a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Image credits & license</a></nav></div>
+    <div class="ff-foot-top">
+      <div><p class="kicker">An independent clothing studio</p><h2>Made to be worn,<br><i>not kept.</i></h2><p id="footerContact">Independent clothing studio.</p><a href="#home" class="footer-up">Back to the first frame ↑</a></div>
+      <nav aria-label="Rooms"><h3>The rooms</h3><a href="#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a><a href="#showroom">Atelier</a></nav>
+      <nav aria-label="Collection"><h3>The collection</h3><a href="#shop">Shop all</a><a href="#new-arrivals">New pieces</a><a href="#lookbook">Lookbook</a><a href="#studio">Colour studio</a></nav>
+      <nav class="footer-links-col" id="legalLinks" aria-label="Information"><h3>Information</h3><button data-page="faq" type="button">FAQ</button><button data-page="shipping" type="button">Shipping</button><button data-page="returns" type="button">Returns</button><button data-page="privacy" type="button">Privacy</button><button data-page="terms" type="button">Terms</button><button data-page="payment" type="button">Payments</button><a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Image credits &amp; license</a></nav>
+    </div>
+    <a class="ff-wordmark" href="#home"><span data-brand>FORM FOUR</span></a>
     <div class="footer-bottom"><small id="storeNotice">Independent clothing studio</small><small>FORM FOUR · MADE TO BE WORN</small></div>
   </footer>
   <dialog id="modal" class="store-modal"><button class="modal-close" id="close" aria-label="Close dialog">×</button><div id="modalBody"></div></dialog>

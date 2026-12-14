@@ -71,11 +71,11 @@
  function money(value,currency='INR'){try{return new Intl.NumberFormat('en-IN',{style:'currency',currency,maximumFractionDigits:2}).format((Number(value)||0)/100)}catch{return String(value)}}
  function renderArrivals(products,settings){
   const host=q('#newArrivalGrid');if(!host)return;
-  const rows=products.filter(p=>p&&p.active!==false&&(p.image||(p.images||[]).length)).slice(0,3);
+  const rows=products.filter(p=>p&&p.active!==false&&(p.image||(p.images||[]).length)).slice(0,10);
   host.replaceChildren();
   if(!rows.length){const msg=document.createElement('p');msg.className='arrival-empty';msg.textContent='New product photography will appear here as the collection is added.';host.append(msg);return}
   for(const p of rows){
-   const card=document.createElement('article');card.className='arrival-card';
+   const card=document.createElement('article');card.className='arrival-card';card.setAttribute('data-id',p.id);
    const open=document.createElement('button');open.type='button';open.className='arrival-open';open.setAttribute('aria-label','Inspect '+p.name);
    const img=document.createElement('img');img.src=p.image||(p.images||[])[0];img.alt=p.name+' — product photograph';img.loading='lazy';img.onerror=()=>{const next=(p.images||[]).find(x=>x!==img.src);if(next){img.src=next}else card.remove()};open.append(img);open.onclick=()=>window.FormFourStore?.openProduct(p.id);
    const meta=document.createElement('div');meta.className='arrival-meta';
