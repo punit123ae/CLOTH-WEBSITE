@@ -3,7 +3,7 @@
 // product, account, bag, checkout and admin actions in their original modules.
 (()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),nav=document.querySelector('.nav'),navLinks=nav?.querySelector('nav'),runway=document.querySelector('#runway'),rail=document.querySelector('#rail');
- if(!nav||!navLinks||!runway)return;
+ if(!nav||!navLinks)return;
 
  // A brief first-visit brand opening, with an explicit skip and reduced-motion bypass.
  let openingSeen=false;try{openingSeen=sessionStorage.getItem('ff-atelier-opening')==='1';if(!reduced.matches&&!location.hash)sessionStorage.setItem('ff-atelier-opening','1')}catch{}
@@ -44,6 +44,7 @@
  const grid=document.querySelector('#grid');if(grid)new MutationObserver(refreshCategoryPhotographs).observe(grid,{childList:true});
  refreshCategoryPhotographs();
 
+ if(runway){
  // Keep the spatial archive's catalogue and controls; add a sticky editorial frame
  // on wide screens so scrolling through this chapter changes the focused product.
  const frame=document.createElement('div');frame.className='runway-frame';
@@ -61,6 +62,8 @@
  addEventListener('scroll',()=>{if(!scrollRaf)scrollRaf=requestAnimationFrame(scrollRunway)},{passive:true});
  addEventListener('resize',scrollRunway);document.querySelector('#runwayPrev')?.addEventListener('click',()=>{manualUntil=performance.now()+1200});document.querySelector('#runwayNext')?.addEventListener('click',()=>{manualUntil=performance.now()+1200});document.querySelector('#runwayFilter')?.addEventListener('change',()=>{lastRunwayIndex=-1;scrollRunway()});
  runway.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')manualUntil=performance.now()+1200});
+
+ }
 
  // In-view reveals are applied only to presentational blocks. No content or controls
  // are hidden from assistive technology, and reduced-motion users see the final state.

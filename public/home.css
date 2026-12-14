@@ -180,3 +180,9 @@
  .ff-menu[open],.ff-menu[open] .ff-menu-list li,.ff-hang img{animation:none!important}
  .ff-manifesto span{opacity:1}.ff-giant{transform:none}.campaign-store .arrival-gallery{scroll-behavior:auto}
 }
+
+/* Heart glyphs (♡/♥) are missing from the brand text face and render as boxes, so save
+   controls draw the heart as a mask and read the saved state from aria-pressed. */
+button.save,.pcard button.save,.store .pcard button.save{font-size:0;color:transparent}
+button.save::before{content:"";display:block;width:16px;height:16px;margin:auto;background:var(--ink,#2a1f19);-webkit-mask:var(--ff-heart) center/contain no-repeat;mask:var(--ff-heart) center/contain no-repeat;--ff-heart:url(/heart.svg)}
+button.save[aria-pressed="true"]::before,button.save.on::before{background:#b3342d;--ff-heart:url(/heart-filled.svg)}

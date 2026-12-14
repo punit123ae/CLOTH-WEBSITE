@@ -1,6 +1,6 @@
 /* The Suspended Atelier — WebGL walk-through chapter, plus atelier cursor. */
 .showroom{--sr-bg:#18120e;--sr-ink:#efe6da;--sr-mute:#a9998a;--sr-brass:#b48a5c;position:relative;background:var(--sr-bg);color:var(--sr-ink);isolation:isolate}
-.showroom.sr-gl{height:calc(var(--sr-n,6)*65vh + 100vh)}
+.showroom.sr-gl{height:calc(var(--sr-n,6)*36vh + 100vh)}
 .sr-sticky{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:radial-gradient(120% 80% at 50% 38%,#2a2019 0,var(--sr-bg) 62%)}
 .showroom.sr-static .sr-sticky{position:relative;height:auto;min-height:100svh;display:flex;flex-direction:column}
 .sr-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;display:block;touch-action:pan-y}
@@ -49,7 +49,7 @@
 .sr-print:focus-visible{outline:2px solid var(--sr-brass);outline-offset:4px}
 
 @media(max-width:760px){
- .showroom.sr-gl{height:calc(var(--sr-n,6)*55vh + 100vh)}
+ .showroom.sr-gl{height:calc(var(--sr-n,6)*36vh + 100vh)}
  .sr-head{top:84px;right:20px}
  .sr-head p:last-child{display:none}
  .sr-hud{flex-direction:column;align-items:stretch;gap:16px}

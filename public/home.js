@@ -128,7 +128,7 @@
   for(let i=0;i<count;i++)tabs.append(button('','0'+(i+1),()=>{const r=rooms.getBoundingClientRect(),travel=rooms.offsetHeight-innerHeight;scrollTo({top:scrollY+r.top+travel*(i+.5)/rooms.querySelectorAll('.ff-step').length,behavior:'smooth'})}));
   if(choices.length>1)choices.forEach((p,i)=>{const b=button('',undefined,()=>showPick(i));b.setAttribute('aria-label','Show '+p.name);b.append(picture(p.image));picks.append(b)});
   pinned.append(tabs,picks);rooms.append(pinned);section.append(manifesto,rooms);
-  (q('.ticker')||home).after(section);
+  (q('#new-arrivals')||q('.ticker')||home).after(section);
   story={choices};showPick(0);pin();
  }
 
