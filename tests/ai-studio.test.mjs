@@ -148,3 +148,17 @@ test('missing job migration does not hide already approved studio images',async(
  assert.equal((await admin('admin/upgrade',{})).status,200);
  assert.equal((await admin(studio+'list')).status,200);
 });
+
+test('runner check notes use fixed wording, record the retried seed and clear on approval',async()=>{
+  const {admin,row,operation,runner,reference,e}=await fixture();
+  await admin(studio+'reference',reference);
+  await admin(studio+'queue',{...operation(),seed:7});
+  const {job,lease}=(await runner('claim')).out.job;
+  assert.equal((await runner('complete',{job,lease,data:png,notes:['<script>']})).status,400);
+  assert.equal((await runner('complete',{job,lease,data:png,seed:-1})).status,400);
+  assert.equal((await runner('complete',{job,lease,data:png,seed:8,notes:['colour','low_memory']})).status,200);
+  assert.match(row().error,/colour may not match.*low-memory/);
+  assert.equal(e.db.prepare('SELECT seed FROM studio_job_details WHERE job=?').get(job).seed,8);
+  assert.equal((await admin(studio+'approve',{...operation(),rights:true})).status,200);
+  assert.equal(row().error,null);
+});

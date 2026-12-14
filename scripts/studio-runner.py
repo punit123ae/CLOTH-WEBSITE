@@ -84,7 +84,53 @@ def cutout_candidate(output, resolution, settings):
     return read_output(target, resolution)
 
 
-def process(call, engine, job, timeout, cutout=None):
+RETRY_ISSUES = {"blank", "unchanged", "framing", "colour"}
+ISSUE_WEIGHT = {"blank": 100, "unchanged": 50, "framing": 8, "colour": 6, "identity": 4, "backdrop": 2}
+
+
+def read_issues(output):
+    try:
+        report = json.loads(output.with_name(output.name + ".quality.json").read_text(encoding="utf-8"))
+        return [code for code in report["issues"] if code in ISSUE_WEIGHT]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
+
+
+def run_engine(call, ticket, command, work, env, timeout):
+    """Runs one render, renewing the lease. Returns (succeeded, timed_out)."""
+    timed_out = False
+    try:
+        with subprocess.Popen(command, cwd=work, stdin=subprocess.DEVNULL, env=env) as child:
+            started = time.monotonic()
+            try:
+                while child.poll() is None:
+                    elapsed = time.monotonic() - started
+                    if elapsed >= timeout:
+                        timed_out = True
+                        break
+                    try:
+                        child.wait(timeout=min(60, timeout - elapsed))
+                    except subprocess.TimeoutExpired:
+                        call("heartbeat", ticket)
+            finally:
+                if child.poll() is None:
+                    if os.name == 'nt':
+                        # Stop the native inference child as well as its Python adapter.
+                        try:
+                            subprocess.run([str(Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'taskkill.exe'), '/PID', str(child.pid), '/T', '/F'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=False)
+                        except (OSError, subprocess.SubprocessError):
+                            pass
+                    if child.poll() is None:
+                        child.kill()
+                    child.wait()
+            return child.returncode == 0, timed_out
+    except urllib.error.URLError:
+        raise  # A lost lease or network error must not report a result.
+    except OSError:
+        return False, timed_out
+
+
+def process(call, engine, job, timeout, cutout=None, attempts=2):
     ticket = {"job": job["job"], "lease": job["lease"]}
     if (not all(isinstance(key, str) and JOB_KEY.fullmatch(key) for key in ticket.values())
             or job["gender"] not in ("male", "female")
@@ -110,62 +156,49 @@ def process(call, engine, job, timeout, cutout=None):
         except (OSError, ValueError, KeyError):
             call("fail", {**ticket, "reason": "input"})
             return
-        output = work / "result.png"
         call("heartbeat", {**ticket, "stage": "rendering"})
-        command = [sys.executable, "-I", str(engine), "--model", inputs[0], "--garment", inputs[1],
-                   "--output", str(output), "--gender", job["gender"], "--category", job["category"]]
-        print(f"Starting local job: {job['category']} {job['resolution']} seed {job['seed']}", flush=True)
-        child_env = os.environ.copy()
-        child_env.update({
-            "FORM_FOUR_RESOLUTION": job["resolution"],
-            "FORM_FOUR_SEED": str(job["seed"]),
-            "FORM_FOUR_DRESSING_BRIEF": (
-                "Replace only the requested garment on the supplied adult model. Preserve exact source garment "
-                "colour, fabric texture, weave, print, pattern, buttons, pockets, collar, seams and stitching. "
-                "Keep the model identity, face, body, pose, proportions, background, lighting and all unaffected "
-                "clothing unchanged. Do not beautify, recolour, redesign, add accessories, or alter the scene. "
-                "Use the garment image as the sole source of garment appearance."
-            ),
-        })
-        try:
-            with subprocess.Popen(command, cwd=work, stdin=subprocess.DEVNULL, env=child_env) as child:
-                started = time.monotonic()
-                try:
-                    while child.poll() is None:
-                        elapsed = time.monotonic() - started
-                        if elapsed >= timeout:
-                            break
-                        try:
-                            child.wait(timeout=min(60, timeout - elapsed))
-                        except subprocess.TimeoutExpired:
-                            call("heartbeat", ticket)
-                finally:
-                    if child.poll() is None:
-                        if os.name == 'nt':
-                            # Stop the native inference child as well as its Python adapter.
-                            try:
-                                subprocess.run([str(Path(os.environ.get('SystemRoot', r'C:\Windows')) / 'System32' / 'taskkill.exe'), '/PID', str(child.pid), '/T', '/F'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=False)
-                            except (OSError, subprocess.SubprocessError):
-                                pass
-                        if child.poll() is None:
-                            child.kill()
-                        child.wait()
-                succeeded = child.returncode == 0
-        except urllib.error.URLError:
-            raise  # A lost lease or network error must not report a result.
-        except OSError:
-            succeeded = False
-        if not succeeded:
-            call("fail", {**ticket, "reason": "engine"})
+        seed, safe, best, crashed = job["seed"], False, None, False
+        for attempt in range(1, attempts + 1):
+            output = work / f"result-{attempt}.png"
+            command = [sys.executable, "-I", str(engine), "--model", inputs[0], "--garment", inputs[1],
+                       "--output", str(output), "--gender", job["gender"], "--category", job["category"]]
+            print(f"Starting local job: {job['category']} {job['resolution']} seed {seed}"
+                  + (" (low-memory retry)" if safe else ""), flush=True)
+            child_env = os.environ.copy()
+            child_env.update({"FORM_FOUR_RESOLUTION": job["resolution"], "FORM_FOUR_SEED": str(seed),
+                              "FORM_FOUR_SAFE": "1" if safe else "0"})
+            succeeded, timed_out = run_engine(call, ticket, command, work, child_env, timeout)
+            photo = read_output(output, job["resolution"]) if succeeded else None
+            if photo is None:
+                crashed = not succeeded
+                if timed_out or safe:
+                    break
+                safe = True  # same seed, lighter memory settings
+                continue
+            issues = read_issues(output)
+            score = sum(ISSUE_WEIGHT[code] for code in issues)
+            if best is None or score < best["score"]:
+                best = {"score": score, "issues": issues, "photo": photo, "output": output,
+                        "seed": seed, "safe": safe}
+            if not RETRY_ISSUES.intersection(issues):
+                break
+            seed = (seed + 1) % 2147483648
+        if best is None:
+            call("fail", {**ticket, "reason": "engine" if crashed else "output"})
             return
-        photo = read_output(output, job['resolution'])
-        if photo is None:
+        if "blank" in best["issues"]:
             call("fail", {**ticket, "reason": "output"})
             return
+        photo, output = best["photo"], best["output"]
+        notes = best["issues"] + (["low_memory"] if best["safe"] else [])
         if cutout is not None:
             call("heartbeat", ticket)
-            photo = cutout_candidate(output, job["resolution"], cutout) or photo
-        call("complete", {**ticket, "data": base64.b64encode(photo).decode("ascii")})
+            clear = cutout_candidate(output, job["resolution"], cutout)
+            if clear is None:
+                notes.append("opaque")
+            photo = clear or photo
+        call("complete", {**ticket, "data": base64.b64encode(photo).decode("ascii"),
+                          "seed": best["seed"], "notes": notes})
         print("Candidate uploaded for admin review.", flush=True)
 
 
@@ -188,6 +221,9 @@ def main():
             if model is not None and not (Path(model).is_absolute() and Path(model).is_file()):
                 raise ValueError("cutout_model must be an existing absolute path.")
             cutout = {"model": model}
+        attempts = config.get("render_attempts", 2)
+        if type(attempts) is not int or not 1 <= attempts <= 3:
+            raise ValueError("render_attempts must be 1–3.")
         call = client(config)
     except (OSError, KeyError, ValueError, TypeError):
         parser.exit(2, "Runner configuration is missing or invalid; no jobs were claimed. Check setup in README.\n")
@@ -198,7 +234,7 @@ def main():
             if job is None:
                 time.sleep(120)
             else:
-                process(call, engine, job, timeout, cutout)
+                process(call, engine, job, timeout, cutout, attempts)
         except urllib.error.HTTPError as error:
             print(f"Runner paused after HTTP {error.code}; retrying in two minutes.", file=sys.stderr, flush=True)
             time.sleep(120)

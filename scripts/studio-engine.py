@@ -4,9 +4,11 @@ Uses the separately installed stable-diffusion.cpp CLI and FLUX.2 Klein 4B.
 No cloud inference, automatic downloads, credentials, or publication.
 """
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import time
@@ -40,7 +42,38 @@ def read_config(path):
     if type(timeout) is not int or not 60 <= timeout <= 6900:
         raise ValueError("Engine timeout must be 60–6900 seconds, below runner timeout.")
     config["timeout_seconds"] = timeout
+    steps = config.get("steps", 4)
+    if type(steps) is not int or not 4 <= steps <= 8:
+        raise ValueError("steps must be 4–8 for the distilled 4B checkpoint.")
+    for key in ("memory_flags", "normalize_inputs"):
+        if type(config.get(key, True)) is not bool:
+            raise ValueError(f"{key} must be true or false.")
     return config
+
+
+def supported_flags(cli):
+    """Options differ between stable-diffusion.cpp releases, so ask the installed one."""
+    try:
+        result = subprocess.run([cli, "--help"], capture_output=True, text=True, errors="replace",
+                                timeout=30, cwd=Path(cli).parent, stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return frozenset()
+    return frozenset(re.findall(r"(?<![\w-])--[a-z][a-z0-9-]+", result.stdout + result.stderr))
+
+
+def memory_options(flags, safe):
+    options = []
+    if "--diffusion-fa" in flags:
+        options.append("--diffusion-fa")  # less VRAM during sampling
+    elif "--flash-attn" in flags:
+        options += ["--flash-attn", "on"]
+    if safe:  # second chance after a crash: slower, smaller
+        for flag in ("--vae-conv-direct", "--clip-on-cpu", "--disable-auto-resize-ref-image"):
+            if flag in flags:
+                options.append(flag)
+        if "--vae-conv-direct" not in flags and "--conv-direct" in flags:
+            options += ["--conv-direct", "auto,vae=on"]
+    return options
 
 
 def settings(resolution=None, seed=None):
@@ -56,23 +89,53 @@ def settings(resolution=None, seed=None):
     return RESOLUTIONS[resolution], seed
 
 
-def command(config, person, garment, output, category, resolution='384x576', seed=42):
-    (width, height), seed = settings(resolution, seed)
+def prompt_for(category):
     item = CATEGORIES[category]
-    prompt = (
-        "Dress the person in reference image 1 with the exact " + item
-        + " in reference image 2. Preserve the original garment colour, texture, "
-        "buttons, collar, pockets and stitching. Keep identity, pose, background, "
-        + ("trousers and shoes unchanged." if category == "upper" else "and unaffected clothing unchanged.")
+    keep = "trousers, shoes" if category == "upper" else "all other clothing"
+    return (
+        "Photorealistic full-body studio fashion photograph. Dress the person in reference image 1 "
+        "in the exact " + item + " shown in reference image 2, replacing only that item. "
+        "Reproduce its true colours, fabric weave and texture, print and logo placement, collar, "
+        "buttons, pockets, seams, stitching, length and fit without redesigning it. "
+        "The fabric drapes naturally on the body with realistic folds and soft contact shadows. "
+        "Keep the same face, hair, skin, body proportions, hands, feet, natural standing pose, "
+        "camera angle, framing and " + keep + " as reference image 1. "
+        "Head to feet visible, even soft studio light, plain seamless light grey backdrop."
     )
+
+
+def command(config, person, garment, output, category, resolution='384x576', seed=42, options=()):
+    (width, height), seed = settings(resolution, seed)
     return [
         config["cli"], "--diffusion-model", config["diffusion_model"],
         "--llm", config["llm"], "--vae", config["vae"],
-        "-r", str(person), "-r", str(garment), "-p", prompt,
+        "-r", str(person), "-r", str(garment), "-p", prompt_for(category),
         "--cfg-scale", "1.0", "--sampling-method", "euler",
-        "--steps", "4", "--offload-to-cpu", "--vae-tiling", "--mmap",
+        "--steps", str(config.get("steps", 4)), "--offload-to-cpu", "--vae-tiling", "--mmap", *options,
         "-W", str(width), "-H", str(height), "-s", str(seed), "-o", str(output),
     ]
+
+
+def quality_tools(config):
+    """Framing and checks need numpy; without it the plain preparation is used."""
+    if not config.get("normalize_inputs", True):
+        return None
+    try:
+        spec = importlib.util.spec_from_file_location("studio_quality", Path(__file__).with_name("studio-quality.py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+    except ImportError:
+        print("numpy is not installed: inputs are not normalised and renders are not checked.")
+        return None
+
+
+def shrink(path, max_size):
+    from PIL import Image
+    with Image.open(path) as source:
+        image = source.convert("RGB")
+    image.thumbnail((max_size, max_size), Image.Resampling.LANCZOS)
+    image.save(path, "PNG")
 
 
 def prepare(source, output, max_size):
@@ -96,9 +159,23 @@ def generate(config, model, garment, output, category, resolution='384x576', see
     with tempfile.TemporaryDirectory(prefix="ff-engine-") as temp:
         folder = Path(temp)
         person, cloth, result = (folder / name for name in ("person.png", "garment.png", "result.png"))
-        prepare(model, person, 576)
-        prepare(garment, cloth, 512)
-        subprocess.run(command(config, person, cloth, result, category, resolution, seed),
+        safe = os.environ.get("FORM_FOUR_SAFE") == "1"
+        flags = supported_flags(config["cli"]) if config.get("memory_flags", True) else frozenset()
+        options = memory_options(flags, safe)
+        # The engine resizes references to the output area unless told not to;
+        # only then does a smaller safe-mode reference actually save memory.
+        small = "--disable-auto-resize-ref-image" in options
+        tools = quality_tools(config)
+        if tools:
+            framing = tools.prepare_person(model, person, size)
+            cropping = tools.prepare_garment(garment, cloth, 384 if small else 768)
+            print(f"Reference {framing}; garment {cropping}.")
+            if small:
+                shrink(person, 384)
+        else:
+            prepare(model, person, 384 if small else 576)
+            prepare(garment, cloth, 384 if small else 512)
+        subprocess.run(command(config, person, cloth, result, category, resolution, seed, options),
                        cwd=Path(config["cli"]).parent, stdin=subprocess.DEVNULL,
                        check=True, timeout=config["timeout_seconds"])
         if not result.is_file() or result.is_symlink() or result.stat().st_size > MAX_IMAGE:
@@ -112,6 +189,15 @@ def generate(config, model, garment, output, category, resolution='384x576', see
         if output.stat().st_size > MAX_IMAGE:
             output.unlink()
             raise ValueError("Output exceeds studio upload limit.")
+        if tools:
+            try:
+                if small:  # compare in the output frame
+                    tools.prepare_person(model, person, size)
+                issues = tools.check(person, cloth, output, category)
+                output.with_name(output.name + ".quality.json").write_text(json.dumps({"issues": issues}))
+                print("Automatic checks: " + (", ".join(issues) or "nothing obvious"))
+            except Exception as error:  # a check must never lose a finished render
+                print(f"Automatic checks skipped: {error}")
     print(f"Generated local candidate in {time.monotonic()-start:.1f}s. Review visual accuracy before approval.")
 
 

@@ -180,3 +180,9 @@ td .row{justify-content:flex-end}
 .cutout-view.checker,.studio-result{background:repeating-conic-gradient(#d9d9d9 0 25%,#fff 0 50%) 0/18px 18px}
 .cutout-view.light{background:#fff}.cutout-view.dark{background:#1c1b1a}
 .cutout-review [aria-pressed=true]{outline:2px solid currentColor;outline-offset:-3px}
+.studio-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;align-items:start}
+.studio-compare .shot{width:100%}.studio-compare .shot img{height:360px}
+.studio-checks{display:grid;gap:6px}
+.studio-zoom{margin:auto;width:min(96vw,1200px);max-height:92vh;border:1px solid var(--line);border-radius:10px;padding:14px}
+.studio-zoom .cutout-view{overflow:auto;max-height:76vh;margin-top:10px}
+.studio-zoom .cutout-view img{width:100%;height:auto;max-width:none;max-height:none;margin:auto}

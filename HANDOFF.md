@@ -1,6 +1,15 @@
 # FORM FOUR — session handoff
 
-## Latest: Transparent asset pipeline (2026-12-14)
+## Latest: AI Studio render quality (2026-12-14)
+
+- `studio-engine.py`: new prompt, low-VRAM flags only when `sd-cli --help` lists them. `studio-quality.py` (new): full-body reference framing, garment trimming, coarse output checks.
+- `studio-runner.py`: up to `render_attempts` (default 2) with low-memory crash retry and new-seed quality retry.
+- Worker accepts fixed check codes and the used seed (no migration). Admin: garment / reference / result side by side, zoom, download, four-point checklist before approval, 512×768 preselected.
+- Verified: `npm test`, `scripts/test-*.py`, local upload → approve flow with a stand-in `sd-cli`. **No real FLUX render has been run with these changes.**
+- **Owner action:** pull on the runner PC, `pip install numpy`, restart the runner, then compare one job per category against the real garment and watch memory. Deploy when ready for the admin/Worker changes (the new runner also works with the old Worker).
+- Limits and settings: docs/LOCAL-DRESSING-ENGINE.md. Not deployed; no database changes.
+
+## Transparent asset pipeline (2026-12-14)
 
 - New `scripts/asset-pipeline.py` (docs/ASSET-PIPELINE.md): real-alpha PNG, edge cleanup, trim and alignment; refuses doubtful images; never overwrites.
 - `studio-runner.py` uploads the cut-out for approval, or the untouched render if it fails.

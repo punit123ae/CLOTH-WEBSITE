@@ -41,3 +41,24 @@ A failed benchmark is not an approved engine. Do not queue live jobs until it pa
 ## Updated adapter benchmark
 
 Use the installed files and existing engine.json. Run the same manual command with a fresh output path and `--resolution 512x768 --seed 42`. The adapter now consumes FORM_FOUR_RESOLUTION and FORM_FOUR_SEED when called by the runner; its prompt is fixed locally rather than accepting arbitrary remote prompt text. Keep 384x576 for low-memory jobs. Do not run multiple generations simultaneously. Test each garment category and repeated jobs before scheduling automatic startup. The old approved image remains visible until a reviewed replacement is published.
+
+## Framing, checks and retries (GTX 1650 4 GB, 8 GB RAM)
+
+Needs `pip install numpy` in the engine environment. Without it the engine prepares inputs the old way and runs no checks.
+
+- **Reference framing:** a model photo on a plain backdrop is centred head-to-feet on the exact output frame, on a temporary copy. A busy photo is letterboxed, never cropped. Pose and camera angle come from this photo, so use a sharp, evenly lit, relaxed full-body shot.
+- **Garment detail:** by default stable-diffusion.cpp resizes each reference to roughly the output pixel area, so empty backdrop wastes detail. The garment photo is trimmed when it can be separated safely, otherwise kept whole.
+- **Memory flags:** the engine reads `sd-cli --help` and only passes options the installed release lists. Normal runs add flash attention for the diffusion model. The retry after a crash also adds direct VAE convolution, text encoder on CPU and smaller references where available.
+- **Automatic checks** (`<output>.quality.json`): blank image, garment area unchanged, main garment colour missing, model not fully in frame, head changed, backdrop not plain. These are coarse pixel tests. They can miss wrong prints, buttons, hands or faces and can raise false alarms. Admin review decides.
+- **Retries (runner):** `render_attempts` in the runner config, 1–3, default 2. A crash retries the same seed in low-memory mode. A blank, unchanged, cropped or off-colour render retries with the next seed, and the best attempt is uploaded with its real seed. A timeout is not retried. Each attempt can take as long as a full render.
+
+Optional engine config keys: `steps` (4–8, default 4; the distilled checkpoint is designed for 4), `memory_flags` (default true), `normalize_inputs` (default true).
+
+## Limits of this hardware
+
+- 512 × 768 is the largest enabled size (admin preselects it). The engine works on about 0.4 megapixels, so fine stitching, small text and tight prints will not be exact. 768 × 1152 stays locked.
+- No upscaler is used: it would invent fabric detail that the garment does not have.
+- A general image-editing model cannot guarantee garment accuracy, identity or pose. Reject anything that differs from the real product.
+- 8 GB system RAM is the tighter limit. Close browsers and other applications while rendering.
+
+**Not verified:** this upgrade was built without the GPU or model weights. The command line was parsed by a CPU build of stable-diffusion.cpp (from stable-diffusion-cpp-python 0.4.7) up to model loading, and the workflow was run with a stand-in renderer. Image quality, VRAM use, timing and the effect of the new prompt and flags must be benchmarked on the owner's PC. If a flag causes trouble set `memory_flags` to false; compare prompt and framing changes with the same seed.

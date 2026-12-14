@@ -17,6 +17,8 @@ const imageTypes=['image/jpeg','image/png','image/webp'];
 const leaseSeconds=300, maxAttempts=3;
 const enabledResolutions=['384x576','512x768']; // Both completed a local single-image benchmark; HD remains optional.
 const supportedResolutions=['384x576','512x768','768x1152'];
+// Fixed wording for the runner's automatic checks; the runner cannot send free text.
+const reviewNotes={blank:'The image looks blank.',unchanged:'The garment may not have been changed.',framing:'The model may not be fully in frame.',colour:'The garment colour may not match the original.',identity:'The face or head may have changed.',backdrop:'The backdrop is not plain.',opaque:'No transparent cut-out could be made.',low_memory:'Rendered with low-memory settings after a failed attempt.'};
 const randomSeed=()=>randomBytes(4).readUInt32BE(0)&0x7fffffff;
 const stampMs=()=>Date.now();
 const versionMatches='EXISTS (SELECT 1 FROM products p WHERE p.id=studio_products.product_id AND p.version=studio_products.product_version)';
@@ -129,7 +131,7 @@ export async function studioAdmin(e,action,d){
   if(action==='approve'){
     require(row?.job===d.job&&row.status==='review'&&row.candidate&&row.product_version===d.version,'This result is no longer current. Regenerate it.',409);
     await getAsset(e,'studio:'+row.candidate);
-    const result=await sql(e,`UPDATE studio_products SET approved=candidate,approved_source=source,status='approved',updated=?
+    const result=await sql(e,`UPDATE studio_products SET approved=candidate,approved_source=source,status='approved',error=NULL,updated=?
       WHERE product_id=? AND job=? AND status='review' AND ${versionMatches}`,time,product.id,d.job).run();
     require(result.meta.changes,'Result changed. Refresh AI Studio.',409);
     return {saved:true};
@@ -185,9 +187,12 @@ export async function studioRunner(e,action,d){
     [result]=await e.DB.batch([sql(e,`UPDATE studio_products SET status='failed',error=?,lease=NULL,expires=0,updated=? WHERE ${active}`,error,time,...args),sql(e,`UPDATE studio_job_details SET stage='failed',duration_ms=CASE WHEN started_at IS NULL THEN NULL ELSE MAX(0,?-started_at) END WHERE job=? AND changes()=1`,now,d.job)]);
   }else if(action==='complete'){
     require(await first(e,`SELECT 1 FROM studio_products WHERE ${active}`,...args),'Job lease no longer active',409);
+    const notes=d.notes??[];
+    require(Array.isArray(notes)&&notes.length<=8&&notes.every(code=>Object.hasOwn(reviewNotes,code)),'Invalid review notes');
+    require(d.seed===undefined||(Number.isSafeInteger(d.seed)&&d.seed>=0&&d.seed<=2147483647),'Invalid seed');
     const candidate=await saveAsset(e,d.data);
     const finished=stamp();
-    [result]=await e.DB.batch([sql(e,`UPDATE studio_products SET status='review',candidate=?,lease=NULL,expires=0,error=NULL,updated=? WHERE ${active}`,candidate,finished,d.job,d.lease,finished),sql(e,`UPDATE studio_job_details SET stage='complete',duration_ms=CASE WHEN started_at IS NULL THEN NULL ELSE MAX(0,?-started_at) END WHERE job=? AND changes()=1`,stampMs(),d.job)]);
+    [result]=await e.DB.batch([sql(e,`UPDATE studio_products SET status='review',candidate=?,lease=NULL,expires=0,error=?,updated=? WHERE ${active}`,candidate,notes.map(code=>reviewNotes[code]).join(' ')||null,finished,d.job,d.lease,finished),sql(e,`UPDATE studio_job_details SET stage='complete',duration_ms=CASE WHEN started_at IS NULL THEN NULL ELSE MAX(0,?-started_at) END,seed=COALESCE(?,seed) WHERE job=? AND changes()=1`,stampMs(),d.seed??null,d.job)]);
   }else throw new StudioError('Unknown runner action',404);
   require(result.meta.changes,'Job lease no longer active',409);
   return {saved:true};
