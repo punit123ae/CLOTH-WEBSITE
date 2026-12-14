@@ -3,7 +3,7 @@
 async function uploadBlob(blob,sceneKind){if(!blob||blob.size>4_000_000)throw Error('Image must be under 4 MB.');const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});return (await (sceneKind?api('admin/scene-upload',{data,kind:sceneKind}):api('admin/upload',{data}))).image}
 
 // Resolves with the uploaded path, or null when cancelled.
-function openImageStudio(file,{title='Prepare image',remove=false,fit=false}={}){return new Promise(done=>{
+function openImageStudio(file,{title='Prepare image',remove=false,fit=false,requireAlpha=false}={}){return new Promise(done=>{
   const d=$('#imageStudio');
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20_000_000){toast('Choose a JPG, PNG or WebP under 20 MB.');return done(null)}
   const src=URL.createObjectURL(file),stage=el('div',undefined,'crop-stage'),img=el('img'),box=el('div',undefined,'crop-box'),result=el('img',undefined,'studio-result'),status=el('small','Preparing preview…');
@@ -15,7 +15,7 @@ function openImageStudio(file,{title='Prepare image',remove=false,fit=false}={})
   async function process(){
     const token=++run;use.disabled=true;status.textContent='Processing…';
     try{const r=await prepareProductImage(file,{remove:cut.checked,fit:centre.checked,crop,max:Number(size.value),quality:quality.value/100});
-      if(token!==run)return;blob=r.blob;if(out)URL.revokeObjectURL(out);out=URL.createObjectURL(blob);result.src=out;status.textContent=r.status+' · '+Math.round(blob.size/1024)+' KB';use.disabled=false;
+      if(token!==run)return;blob=r.blob;if(out)URL.revokeObjectURL(out);out=URL.createObjectURL(blob);result.src=out;const opaque=requireAlpha&&r.alpha.clear<.02;status.textContent=r.status+' · '+Math.round(blob.size/1024)+' KB'+(opaque?' · still opaque, so it cannot be used as a cutout':'');use.disabled=opaque;
     }catch(e){if(token===run){blob=null;status.textContent=e.message}}
   }
   const at=e=>{const r=img.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};

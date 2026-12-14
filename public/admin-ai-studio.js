@@ -3,6 +3,17 @@
 const studioApi=(action,data)=>api('admin/ai-studio/'+action,data);
 const studioHref=(action,params)=>'/api/admin/ai-studio/'+action+'?'+new URLSearchParams(params);
 const studioImage=(src,alt)=>{const image=el('img');image.alt=alt;image.src=src;image.loading='lazy';return box('shots',box('shot',image))};
+// Review view: the file is shown as stored; the backdrops behind it are display only.
+function transparencyViewer(source,alt){
+  const src=typeof source==='string'?source:URL.createObjectURL(source);
+  const view=box('cutout-view checker'),image=el('img'),info=el('p','Checking transparency…','muted'),tools=box('row');
+  image.alt=alt;image.src=src;view.append(image);info.setAttribute('role','status');
+  const choices=['checker','light','dark'].map(name=>{const b=btn(name[0].toUpperCase()+name.slice(1),()=>{view.className='cutout-view '+name;choices.forEach(c=>c.setAttribute('aria-pressed',String(c===b)))},'btn');b.setAttribute('aria-pressed',String(name==='checker'));return b});
+  tools.append(...choices);
+  // The page policy forbids fetching blob: URLs, so a local Blob is measured directly.
+  Promise.resolve(typeof source==='string'?fetch(source).then(r=>{if(!r.ok)throw 0;return r.blob()}):source).then(inspectImage).then(({clear})=>{info.textContent=clear<.02?'Opaque image: the background is still part of the picture.':`Real transparency: ${Math.round(clear*100)}% of the frame is clear. Check the edges on dark and light.`}).catch(()=>{info.textContent='Could not check transparency.'});
+  return box('cutout-review',view,tools,info);
+}
 const studioLabels={idle:'Not queued',queued:'Waiting for local runner',processing:'Processing on local PC',review:'Ready for approval',failed:'Failed — retry available',approved:'Approved'};
 
 function studioUpload({label,rights,labelSubmit,remove=false,send,reload}){
@@ -10,17 +21,31 @@ function studioUpload({label,rights,labelSubmit,remove=false,send,reload}){
   file.accept='image/jpeg,image/png,image/webp';file.required=true;
   const rightsLabel=el('label',rights,'studio-consent'),confirm=el('input');confirm.type='checkbox';confirm.required=true;rightsLabel.prepend(confirm);
   const cleanupLabel=el('label','Remove a plain studio background','studio-consent'),cleanup=el('input');cleanup.type='checkbox';cleanupLabel.prepend(cleanup);
+  const trimLabel=el('label','Trim padding and align the model','studio-consent'),trim=el('input');trim.type='checkbox';trimLabel.prepend(trim);
   const info=el('p','','muted');info.setAttribute('role','status');
+  const preview=box('cutout-preview');let prepared=null;
+  const reset=()=>{prepared=null;const old=preview.querySelector('img');if(old)URL.revokeObjectURL(old.src);preview.replaceChildren();save.textContent=labelSubmit;info.textContent=''};
   const save=el('button',labelSubmit,'btn solid');save.type='submit';
-  form.append(fileLabel,...(remove?[cleanupLabel]:[]),rightsLabel,box('row',save),info);
+  form.append(fileLabel,...(remove?[cleanupLabel,trimLabel]:[]),rightsLabel,box('row',save),info,preview);
+  file.onchange=cleanup.onchange=trim.onchange=reset;
   form.onsubmit=async event=>{
     event.preventDefault();if(save.disabled)return;save.disabled=true;info.textContent='Preparing image…';
     try{
-      const {blob,status}=await prepareProductImage(file.files[0],{fit:false,remove:remove&&cleanup.checked});
-      if(remove&&cleanup.checked&&(status.includes('kept original')||status.includes('kept unchanged'))){info.textContent=status+'. Use a prepared image or uncheck background removal.';return}
-      if(remove&&cleanup.checked&&!await ask({title:'Publish this prepared image?',text:status+'. This will replace the live studio image.',ok:'Publish'})){info.textContent='Not published.';return}
+      const source=file.files[0],cut=remove&&cleanup.checked,align=remove&&trim.checked;
+      if(!prepared){
+        const result=await prepareProductImage(source,{fit:align,remove:cut,align:'model'});
+        if(cut&&result.alpha.clear<.02){info.textContent=result.status+'. Use a prepared image or uncheck background removal.';return}
+        // An untouched transparent PNG is sent byte for byte so fabric detail is not re-encoded.
+        const untouched=!cut&&!align&&source.type==='image/png'&&source.size<=4_000_000&&(await inspectImage(source)).clear>=.02;
+        prepared=untouched?source:result.blob;
+        if(cut||align){
+          preview.replaceChildren(transparencyViewer(prepared,'Prepared image preview'));
+          info.textContent=result.status+'. Inspect the preview, then publish.';save.textContent='Publish prepared image';return;
+        }
+      }
+      const blob=prepared;
       const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=()=>reject(new Error('Could not read the selected image'));reader.readAsDataURL(blob)});
-      await send(data);toast('Image saved');await reload();
+      await send(data);toast('Image saved');reset();await reload();
     }catch(error){info.textContent=error.message}finally{save.disabled=false}
   };
   return form;
@@ -66,7 +91,7 @@ async function renderAIStudio(){
       details.append(box('two',resolutionLabel,seedLabel),el('p','512 × 768 passed a single local benchmark; use 384 × 576 for lower memory pressure. 768 × 1152 remains locked. Review every result.','muted'));
       if(record?.approved)details.append(el('p','Approved imagery is assigned to this product. Hidden products remain private.','muted'));
       if(record?.status==='review'&&record.candidate){
-        details.append(studioImage(studioHref('candidate',{productId:product.id,job:record.job}),'Unpublished dressing result'));
+        details.append(box('split',card('Result to review',transparencyViewer(studioHref('candidate',{productId:product.id,job:record.job}),'Unpublished dressing result')),card('Original garment photo',studioImage(product.original_image||product.image,'Original garment photo'))));
         if(!record.stale)mutate('Approve and publish','approve',{rights:true,message:'Approved imagery synchronized',confirm:{title:'Publish this result?',text:'Confirm you reviewed it and have commercial usage rights. This replaces the product image across catalog-driven sections.',ok:'Approve and publish'}});
         else details.append(el('p','The product changed after queuing. Regenerate before approval.','notice'));
       }

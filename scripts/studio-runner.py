@@ -1,5 +1,6 @@
 import argparse
 import base64
+import importlib.util
 import json
 import os
 import re
@@ -66,7 +67,24 @@ def read_output(path, resolution):
     return photo
 
 
-def process(call, engine, job, timeout):
+def cutout_candidate(output, resolution, settings):
+    """Returns a transparent copy of the render, or None to keep the opaque render."""
+    try:
+        spec = importlib.util.spec_from_file_location("asset_pipeline", Path(__file__).with_name("asset-pipeline.py"))
+        pipeline = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(pipeline)
+        target = output.with_name("cutout.png")
+        report = pipeline.process_file(output, target, "model", settings.get("model"),
+                                       tuple(map(int, resolution.split("x"))))
+    except Exception as error:  # the untouched render is still reviewable
+        print(f"Transparency skipped; uploading the opaque render: {error}", flush=True)
+        return None
+    for warning in report["warnings"]:
+        print("Cut-out warning: " + warning, flush=True)
+    return read_output(target, resolution)
+
+
+def process(call, engine, job, timeout, cutout=None):
     ticket = {"job": job["job"], "lease": job["lease"]}
     if (not all(isinstance(key, str) and JOB_KEY.fullmatch(key) for key in ticket.values())
             or job["gender"] not in ("male", "female")
@@ -144,6 +162,9 @@ def process(call, engine, job, timeout):
         if photo is None:
             call("fail", {**ticket, "reason": "output"})
             return
+        if cutout is not None:
+            call("heartbeat", ticket)
+            photo = cutout_candidate(output, job["resolution"], cutout) or photo
         call("complete", {**ticket, "data": base64.b64encode(photo).decode("ascii")})
         print("Candidate uploaded for admin review.", flush=True)
 
@@ -161,6 +182,12 @@ def main():
             raise ValueError("Configure and verify a commercially licensed local Python adapter before claiming jobs.")
         if type(timeout) is not int or not 60 <= timeout <= 7200:
             raise ValueError("timeout_seconds must be an integer from 60 to 7200.")
+        cutout = None
+        if config.get("cutout", True) is not False:
+            model = config.get("cutout_model")
+            if model is not None and not (Path(model).is_absolute() and Path(model).is_file()):
+                raise ValueError("cutout_model must be an existing absolute path.")
+            cutout = {"model": model}
         call = client(config)
     except (OSError, KeyError, ValueError, TypeError):
         parser.exit(2, "Runner configuration is missing or invalid; no jobs were claimed. Check setup in README.\n")
@@ -171,7 +198,7 @@ def main():
             if job is None:
                 time.sleep(120)
             else:
-                process(call, engine, job, timeout)
+                process(call, engine, job, timeout, cutout)
         except urllib.error.HTTPError as error:
             print(f"Runner paused after HTTP {error.code}; retrying in two minutes.", file=sys.stderr, flush=True)
             time.sleep(120)

@@ -38,9 +38,32 @@ function cutStudioBackground(pixels,w,h){
  while(head<tail){let p=q[head++],x=p%w,y=(p/w)|0;if(a[p*4+3]>12)removed++;if(x)add(p-1);if(x<w-1)add(p+1);if(y)add(p-w);if(y<h-1)add(p+w)}
  if(removed<n*.025||removed>n*.78)return {status:'Background uncertain — kept original',removed:0};
  for(let i=0;i<tail;i++)a[q[i]*4+3]=0;
+ softenEdges(pixels,w,h,bg);
  return {status:'Studio background removed — inspect edges',removed};
 }
-async function prepareProductImage(file,{remove=true,fit=true,crop=null,max=1600,quality=.9}={}){
+// Anti-aliases the outermost ring and removes backdrop colour from it. Pixels inside stay untouched.
+function softenEdges(pixels,w,h,bg){
+ const a=pixels.data,edge=[];
+ const clear=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&a[(y*w+x)*4+3]===0;
+ const beside=(x,y)=>clear(x-1,y)||clear(x+1,y)||clear(x,y-1)||clear(x,y+1);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]&&beside(x,y))edge.push([x,y]);
+ const out=[];
+ for(const [x,y] of edge){
+  const f=[0,0,0];let n=0;
+  for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const u=x+dx,v=y+dy,j=(v*w+u)*4;if(u<0||v<0||u>=w||v>=h||!a[j+3]||beside(u,v))continue;f[0]+=a[j];f[1]+=a[j+1];f[2]+=a[j+2];n++}
+  if(!n)continue;
+  const i=(y*w+x)*4,d=f.map((s,c)=>s/n-bg[c]),length=d[0]*d[0]+d[1]*d[1]+d[2]*d[2];
+  if(length<2500)continue;
+  const mix=Math.max(0,Math.min(1,d.reduce((s,dc,c)=>s+(a[i+c]-bg[c])*dc,0)/length));
+  if(mix>=.96)continue;
+  out.push([i,mix,[0,1,2].map(c=>mix>.35?(a[i+c]-(1-mix)*bg[c])/mix:f[c]/n)]);
+ }
+ for(const [i,mix,colour] of out){a[i]=colour[0];a[i+1]=colour[1];a[i+2]=colour[2];a[i+3]=Math.round(mix*255)}
+}
+// Share of the frame that is genuinely clear or partly clear, measured from real alpha.
+function transparencyReport(data){let clear=0,soft=0;for(let i=3;i<data.length;i+=4){if(data[i]<16)clear++;else if(data[i]<240)soft++}const n=data.length/4;return {clear:clear/n,soft:soft/n}}
+async function inspectImage(source){const bitmap=await createImageBitmap(source),c=document.createElement('canvas'),z=Math.min(1,256/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*z));c.height=Math.max(1,Math.round(bitmap.height*z));const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(bitmap,0,0,c.width,c.height);bitmap.close();return transparencyReport(x.getImageData(0,0,c.width,c.height).data)}
+async function prepareProductImage(file,{remove=true,fit=true,crop=null,max=1600,quality=.9,align='garment'}={}){
  if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20_000_000)throw Error('Choose a JPG, PNG or WebP under 20 MB.');
  const url=URL.createObjectURL(file);let im=new Image();try{im.src=url;await im.decode();if(!im.naturalWidth||!im.naturalHeight||im.naturalWidth*im.naturalHeight>60_000_000)throw Error('Image dimensions too large.');
  const box=crop||{x:0,y:0,w:1,h:1},cx=box.x*im.naturalWidth,cy=box.y*im.naturalHeight,cw=Math.max(1,box.w*im.naturalWidth),ch=Math.max(1,box.h*im.naturalHeight);
@@ -48,7 +71,8 @@ async function prepareProductImage(file,{remove=true,fit=true,crop=null,max=1600
  let c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(im,cx,cy,cw,ch,0,0,w,h);let pixels=ctx.getImageData(0,0,w,h),a=pixels.data;
  let transparency=0;for(let i=3;i<a.length;i+=4)if(a[i]<245)transparency++;
  let status='Background preserved';if(remove){if(transparency>w*h*.002)status='Existing transparency preserved';else {status=cutStudioBackground(pixels,w,h).status;ctx.putImageData(pixels,0,0)}}
- let out=c;if(fit){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>20){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}if(x1<x0)throw Error('Image is empty.');let sw=x1-x0+1,sh=y1-y0+1;out=document.createElement('canvas');out.width=960;out.height=1200;let z=Math.min(840/sw,1080/sh),dw=sw*z,dh=sh*z;out.getContext('2d').drawImage(c,x0,y0,sw,sh,(960-dw)/2,(1200-dh)/2,dw,dh)}
- const encode=q=>new Promise(r=>out.toBlob(r,'image/webp',q));let q=quality,blob=await encode(q);while(blob&&blob.size>4_000_000&&q>.45){q-=.12;blob=await encode(q)}if(!blob||blob.size>4_000_000)throw Error('Optimized image too large.');return {blob,status:status+(fit?' · centered 960 × 1200':' · optimized')};
+ let out=c;if(fit){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(a[(y*w+x)*4+3]>20){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)}if(x1<x0)throw Error('Image is empty.');let sw=x1-x0+1,sh=y1-y0+1;out=document.createElement('canvas');const model=align==='model';out.width=model?768:960;out.height=model?1152:1200;let z=Math.min(out.width*(model?.96:.9)/sw,out.height*(model?.95:.9)/sh),dw=sw*z,dh=sh*z;out.getContext('2d').drawImage(c,x0,y0,sw,sh,(out.width-dw)/2,model?out.height*.98-dh:(out.height-dh)/2,dw,dh)}
+ const encode=q=>new Promise(r=>out.toBlob(r,'image/webp',q));let q=quality,blob=await encode(q);while(blob&&blob.size>4_000_000&&q>.45){q-=.12;blob=await encode(q)}if(!blob||blob.size>4_000_000)throw Error('Optimized image too large.');const alpha=transparencyReport(out.getContext('2d').getImageData(0,0,out.width,out.height).data);
+ return {blob,alpha,status:status+(fit?` · aligned ${out.width} × ${out.height}`:' · optimized')};
  }finally{URL.revokeObjectURL(url)}
 }

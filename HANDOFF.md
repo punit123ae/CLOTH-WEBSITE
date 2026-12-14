@@ -1,6 +1,15 @@
 # FORM FOUR — session handoff
 
-## Latest: Fitting Room presentation (2026-12-14)
+## Latest: Transparent asset pipeline (2026-12-14)
+
+- New `scripts/asset-pipeline.py` (docs/ASSET-PIPELINE.md): real-alpha PNG, edge cleanup, trim and alignment; refuses doubtful images; never overwrites.
+- `studio-runner.py` uploads the cut-out for approval, or the untouched render if it fails.
+- Admin: transparency check and light/dark/checker review, original garment alongside, preview before publishing manual images, "Make cutout from main photo". Browser cleanup now anti-aliases edges.
+- Verified: `npm test`, Python tests in `scripts/`, and a local upload → queue → runner → review → approve → storefront loop with a stand-in render.
+- **Owner action:** pull on the runner PC, `pip install numpy` in its venv, restart the runner. Not yet run on Windows or with real FLUX output.
+- Not deployed; no database changes. Admin changes need a deployment to go live.
+
+## Fitting Room presentation (2026-12-14)
 
 - Backdrop, floor and large look number follow the selected product's colour; wall shadows, floor reflections, spring lineup motion with depth, close-up cross-fades, larger serif typography.
 - Phones: swipe in lineup and close-up, pull the summary bar up for pieces, drag the sheet handle down to close.
