@@ -51,13 +51,27 @@
   if(down||up)lastY=y;
   if(reduced.matches)return;
   home.style.setProperty('--ff-scroll',Math.min(1,y/Math.max(1,home.offsetHeight)).toFixed(3));
-  if(manifesto){const r=manifesto.getBoundingClientRect(),t=Math.min(1,Math.max(0,(innerHeight*.86-r.top)/(r.height+innerHeight*.3))),words=manifesto.querySelectorAll('span');words.forEach((w,i)=>w.classList.toggle('lit',i<t*words.length))}
+  if(manifesto){
+   const wrap=manifesto.closest('.ff-m'),r=wrap.getBoundingClientRect(),travel=Math.max(1,r.height-innerHeight),p=Math.min(1,Math.max(0,-r.top/travel)),t=Math.min(1,p*1.7),words=manifesto.querySelectorAll('span'),twin=wrap.querySelectorAll('.ff-m-iris span');
+   words.forEach((w,i)=>{const on=i<t*words.length;w.classList.toggle('lit',on);twin[i]?.classList.toggle('lit',on)});
+   wrap.style.setProperty('--ap',(Math.max(0,(p-.28)/.5)*160).toFixed(1));
+  }
   if(rooms?.classList.contains('is-pinned')){const r=rooms.getBoundingClientRect(),travel=Math.max(1,r.height-innerHeight),steps=rooms.querySelectorAll('.ff-step');setStep(Math.min(steps.length-1,Math.max(0,Math.floor(-r.top/travel*steps.length))))}
  }
  function onScroll(){if(!frame)frame=requestAnimationFrame(paint)}
  addEventListener('scroll',onScroll,{passive:true});
  header.addEventListener('focusin',()=>header.classList.remove('ff-away'));
  home.addEventListener('pointermove',e=>{if(!reduced.matches&&e.pointerType==='mouse')home.style.setProperty('--ff-px',(e.clientX/innerWidth-.5).toFixed(3))});
+
+ /* Opening: a pleated drape parts over the scene, once per visit. */
+ let drapeOn=false;
+ try{drapeOn=!reduced.matches&&!location.hash&&sessionStorage.getItem('ff-drape')!=='1';if(drapeOn)sessionStorage.setItem('ff-drape','1')}catch{}
+ if(drapeOn){
+  const drape=node('div','ff-drape'),skip=button('ff-drape-skip','Skip ↗',()=>done());drape.setAttribute('role','presentation');
+  for(let i=0;i<9;i++){const s=node('i');s.style.setProperty('--n',i);drape.append(s)}
+  const mark=node('b','',(q('[data-brand]',header)?.textContent||'FORM FOUR').trim());drape.append(mark,skip);document.body.append(drape);
+  const done=()=>{clearTimeout(t1);clearTimeout(t2);drape.remove()},t1=setTimeout(()=>drape.classList.add('is-parting'),900),t2=setTimeout(done,2500);
+ }
 
  /* Opening scene */
  let heroRun=0;
@@ -70,7 +84,12 @@
   clearStage();
   if(!looks.length)return;
   home.classList.add('ff-staged');
-  const backdrop=q('.campaign-backdrop',home),giant=node('div','ff-giant',data.settings.brand||'FORM FOUR');giant.setAttribute('aria-hidden','true');backdrop.append(giant);
+  const backdrop=q('.campaign-backdrop',home),giant=node('div','ff-giant');giant.setAttribute('aria-hidden','true');
+  const brand=String(data.settings.brand||'FORM FOUR').trim().split(/\s+/),rows=brand.length>1?[brand.slice(0,Math.ceil(brand.length/2)).join(' '),brand.slice(Math.ceil(brand.length/2)).join(' ')]:[brand[0]];
+  rows.forEach((w,i)=>giant.append(node('span','ff-row ff-row-'+i,w)));
+  const art=node('div','ff-art');art.setAttribute('aria-hidden','true');
+  art.innerHTML='<i class="ff-disc"></i><i class="ff-pleats"></i><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><path class="ff-thread" pathLength="1" d="M-40 880C160 760 120 520 330 470S620 620 560 360 760 90 1040 150"/><path class="ff-thread ff-thread-b" pathLength="1" d="M-40 940C240 880 300 640 480 640S760 800 1040 560"/></svg>';
+  backdrop.append(art,giant);
   const set=node('div','ff-stage');set.setAttribute('role','group');set.setAttribute('aria-label','Featured looks');
   const tag=button('ff-tag');let active=0;
   const show=index=>{
@@ -81,6 +100,7 @@
   looks.forEach((p,i)=>{const f=button('ff-figure'+(p.framed?' is-framed':''),undefined,()=>i===active?open(p.id):show(i));f.append(picture(p.worn,p.name+' on a model'));set.append(f)});
   tag.addEventListener('click',()=>open(looks[active].id));
   home.append(set,tag);show(0);
+  if(drapeOn)home.style.setProperty('--ff-delay','1.15s');
  }
 
  /* Manifesto and the walk through the three rooms */
@@ -122,12 +142,14 @@
   manifesto=node('p','ff-manifesto');
   const words=String(data.settings.manifesto||'Clothes are not made to be stored. They are made to be chosen, pulled on, and worn into the shape of a day.').split(/\s+/);
   words.forEach((word,i)=>{manifesto.append(node('span','',word),' ');const thumb=i===5?choices[0]:i===13?choices[1]:null;if(thumb){const img=picture(thumb.image);img.style.setProperty('--tone',colour(thumb));manifesto.append(img,' ')}});
+  const wrap=node('div','ff-m'),stick=node('div','ff-m-stick'),iris=node('div','ff-m-iris'),twin=manifesto.cloneNode(true);
+  iris.setAttribute('aria-hidden','true');twin.className='ff-manifesto';twin.querySelectorAll('img').forEach(i=>i.alt='');iris.append(twin);stick.append(manifesto,iris);wrap.append(stick);
   rooms=node('div','ff-rooms');const pinned=node('div','ff-pin'),tabs=node('div','ff-tabs'),picks=node('div','ff-picks');
   tabs.setAttribute('aria-label','Choose a room');picks.setAttribute('aria-label','Choose a garment');
   const count=choices.some(p=>p.worn)?3:2;
   for(let i=0;i<count;i++)tabs.append(button('','0'+(i+1),()=>{const r=rooms.getBoundingClientRect(),travel=rooms.offsetHeight-innerHeight;scrollTo({top:scrollY+r.top+travel*(i+.5)/rooms.querySelectorAll('.ff-step').length,behavior:'smooth'})}));
   if(choices.length>1)choices.forEach((p,i)=>{const b=button('',undefined,()=>showPick(i));b.setAttribute('aria-label','Show '+p.name);b.append(picture(p.image));picks.append(b)});
-  pinned.append(tabs,picks);rooms.append(pinned);section.append(manifesto,rooms);
+  pinned.append(tabs,picks);rooms.append(pinned);section.append(wrap,rooms);
   (q('.ticker')||home).after(section);
   story={choices};showPick(0);pin();
  }

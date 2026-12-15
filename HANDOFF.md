@@ -1,6 +1,13 @@
 # FORM FOUR — session handoff
 
-## Latest: Storefront refinement (2026-12-15)
+## Latest: Art direction pass, opening + first two sections (2026-12-15)
+
+- Opening: a pleated drape parts over the page once per session (skippable; skipped with reduced motion or a hash link). It replaces the old brand opening (`.atelier-opening` hidden). Hero is now a bone-paper stage: oversized FORM / FOUR type that slides apart on scroll, a tone-coloured disc and pleat field that follow the selected garment, and a hand-drawn thread line, all original CSS/SVG in `home.js` / `home.css`. Real studio models still stand on top; custom admin campaigns still replace it.
+- Section two: manifesto sits in a pinned scene; an iris opens from the centre and turns the paper page into the dark Rooms section, with the words lit through it (`.ff-m`). Reduced motion shows static text.
+- Verified: `npm test`, headless Chromium frames at 1440px and 390px (drape, settled hero, scroll, iris at 35% and 70%). Pexels images blocked in the build environment; no real phone or Safari test. "AI-generated" signature art was not produced (no image model here); the artwork is procedural.
+- Not yet redone in this style: sections after the story (rail, categories, shop, lookbook, footer). Not deployed.
+
+## Storefront refinement (2026-12-15)
 
 - Homepage: removed the abstract textile sculpture (`atelier.js` and its 3 tests) and the closing image band. The admin `closing_title` setting now drives the footer headline.
 - The suspended atelier and rotating edit are opt-in (the "Two more ways to look" band, nav, footer, `#showroom` / `#runway` links), each with a close button.
