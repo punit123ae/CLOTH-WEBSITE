@@ -88,7 +88,9 @@
   const brand=String(data.settings.brand||'FORM FOUR').trim().split(/\s+/),rows=brand.length>1?[brand.slice(0,Math.ceil(brand.length/2)).join(' '),brand.slice(Math.ceil(brand.length/2)).join(' ')]:[brand[0]];
   rows.forEach((w,i)=>giant.append(node('span','ff-row ff-row-'+i,w)));
   const art=node('div','ff-art');art.setAttribute('aria-hidden','true');
-  art.innerHTML='<i class="ff-disc"></i><i class="ff-pleats"></i><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><path class="ff-thread" pathLength="1" d="M-40 880C160 760 120 520 330 470S620 620 560 360 760 90 1040 150"/><path class="ff-thread ff-thread-b" pathLength="1" d="M-40 940C240 880 300 640 480 640S760 800 1040 560"/></svg>';
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 1000 1000');svg.setAttribute('preserveAspectRatio','xMidYMid slice');
+  for(const [cls,d] of [['ff-thread','M-40 880C160 760 120 520 330 470S620 620 560 360 760 90 1040 150'],['ff-thread ff-thread-b','M-40 940C240 880 300 640 480 640S760 800 1040 560']]){const p=document.createElementNS(NS,'path');p.setAttribute('class',cls);p.setAttribute('pathLength','1');p.setAttribute('d',d);svg.append(p)}
+  art.append(node('i','ff-disc'),node('i','ff-pleats'),svg);
   backdrop.append(art,giant);
   const set=node('div','ff-stage');set.setAttribute('role','group');set.setAttribute('aria-label','Featured looks');
   const tag=button('ff-tag');let active=0;
