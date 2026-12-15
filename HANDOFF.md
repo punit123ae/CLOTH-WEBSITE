@@ -1,6 +1,13 @@
 # FORM FOUR — session handoff
 
-## Latest: Art direction across all chapters (2026-12-15)
+## Latest: Wardrobe and Fitting Room art direction (2026-12-15)
+
+- New `public/scenes-art.css` (both pages) and `public/product-view.js` (replaces `window.detail` on both pages; same layout as the homepage view: colour swatches, size chips, quantity, buy bar, Shipping/Returns/Privacy from store settings). Added loupe zoom: hover follows the pointer on desktop, tap or the Zoom button on touch and keyboard; the sheet is a bottom sheet on phones. Homepage keeps its own copy in `shop-v5.js` (not yet shared; consider merging).
+- Wardrobe: ink masthead, bone paper, outlined italic index numeral, light cone and floor glow tinted by the selected garment, ink fittings chapter with a tone disc that drifts with the pointer, arched product plates. Fitting Room: outlined italic look numeral, pointer-steered light cone, tone-tinted side panel. Existing rail swing, lineup transitions, swipe gestures and bag flows untouched.
+- Verified: `npm test`, headless Chromium at 1440px and 390px on both pages: product view opens from the Wardrobe inspect button, zoom, add to bag, no console errors, no horizontal overflow. In the Fitting Room the inspect button is hidden in the fixture, so the view was opened by calling `detail()`. Pexels images blocked; no real phone or Safari.
+- Not done: Wardrobe rail garments are still slim by design of the rotating hangers; no change to the AI Studio, admin or backend. Not deployed.
+
+## Art direction across all chapters (2026-12-15)
 
 - New `public/art.css` / `art.js` (loaded after home.*): one system for every chapter after the opening: bone paper and ink bands, outlined italic section numerals 01-06 with scroll drift, big serif headlines with a masked rise reveal, pleat dividers, arched product plates (new pieces, shop), ink Collections / Colour studio / footer with a brass disc. Hanging Room, Lookbook and shop internals are restyled only at the section level; their components are untouched.
 - From branch `v0/storefront-refinement` (14ac616), selectively taken: SVG heart icons for save buttons (`heart.svg`, `heart-filled.svg` plus the CSS mask rules) and the shorter atelier scroll (36vh per piece). Not taken: its index.html/home.js changes (older, would undo the opt-in rooms and iris story). Branch left unmerged.
