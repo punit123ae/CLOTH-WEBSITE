@@ -1,6 +1,17 @@
 # FORM FOUR — session handoff
 
-## Latest: Cinematic homepage (2026-12-14)
+## Latest: Storefront refinement (2026-12-15)
+
+- Homepage: removed the abstract textile sculpture (`atelier.js` and its 3 tests) and the closing image band. The admin `closing_title` setting now drives the footer headline.
+- The suspended atelier and rotating edit are opt-in (the "Two more ways to look" band, nav, footer, `#showroom` / `#runway` links), each with a close button.
+- One product view for every homepage entry point (`window.detail` in `shop-v5.js`): colour swatches, size chips, sticky add-to-bag sheet on phones, Shipping / Returns / Privacy disclosures from store settings. Wardrobe and Fitting Room keep the older `detail()`.
+- Collection cards show real thumbnails and counts (hidden when a collection is empty).
+- Pause buttons for the ticker and campaign film; dialog is named and keeps focus when its content changes; add-to-bag flight now lands on the phone dock.
+- Verified: `npm test` (45), headless Chromium at 1440px and 390px plus reduced motion, with the scene fixture. Pexels images were blocked. No physical device or Safari test.
+- Still open from docs/COMPLIANCE-AUDIT.md (left for Codex): forced account at checkout, privacy notice at account/order data collection, security and legal items.
+- Not deployed; no database changes.
+
+## Cinematic homepage (2026-12-14)
 
 - New `public/home.css` / `home.js`: full-screen menu, phone dock, hide-on-scroll header, opening scene from approved studio photographs, manifesto and three-room scroll story, draggable product rail (up to 10 pieces), new footer, self-hosted OFL fonts. New pieces now sit above the atelier.
 - An owner's custom campaign image or video always replaces the generated opening. Without approved studio imagery the licensed stock hero remains. Story and opening use real products only.

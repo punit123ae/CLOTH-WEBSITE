@@ -29,7 +29,6 @@
   <script defer src="/studio-v5.js"></script>
   <script defer src="/cinema.js"></script>
     <script defer src="/hanging-room.js"></script>
-  <script defer src="/atelier.js"></script>
   <script defer src="/runway.js"></script>
   <script defer src="/experience.js"></script>
   <script defer src="/showroom.js"></script>
@@ -133,20 +132,12 @@
       </div>
     </section>
 
-
-    <section id="textile" class="textile-chapter chapter" aria-labelledby="textileTitle">
-      <div class="textile-heading"><div><p class="kicker">Touch, translated</p><h2 id="textileTitle">Material in<br><i>motion.</i></h2></div><p>Turn the textile study and watch its light change.</p></div>
-      <div class="atelier-scene" aria-label="Interactive digital textile sculpture">
-        <div class="atelier-scene-head"><span>FORM STUDY / MATERIAL 01</span><span>THE DIGITAL ATELIER</span></div>
-        <svg class="atelier-fallback" viewBox="0 0 600 500" aria-hidden="true"><defs><linearGradient id="fold" x2=".8" y2="1"><stop stop-color="#f4e9da"/><stop offset=".48" stop-color="#a66a52"/><stop offset=".7" stop-color="#d7bba0"/><stop offset="1" stop-color="#4d3428"/></linearGradient></defs><path d="M220 45C510 12 560 190 325 235S82 375 330 459L425 395C216 348 205 279 425 225S475 48 320 34Z" fill="url(#fold)"/></svg>
-        <canvas id="atelierCanvas" aria-hidden="true"></canvas>
-        <div class="atelier-caption"><span>FORM IN MOTION</span><span>Digital textile sculpture</span></div>
-        <div class="atelier-controls" role="group" aria-label="Textile sculpture controls"><button type="button" data-finish="0" aria-label="Ivory finish" aria-pressed="true" title="Ivory"></button><button type="button" data-finish="1" aria-label="Copper finish" aria-pressed="false" title="Copper"></button><button type="button" data-finish="2" aria-label="Espresso finish" aria-pressed="false" title="Espresso"></button><span class="atelier-control-separator"></span><button type="button" id="atelierLeft" aria-label="Rotate sculpture left">‹</button><button type="button" id="atelierRight" aria-label="Rotate sculpture right">›</button><button type="button" id="atelierPause" aria-pressed="false" aria-label="Pause sculpture movement">Ⅱ</button></div>
-      </div>
-      <div class="atelier-shelf"><div class="atelier-shelf-title">FROM THE COLLECTION <span>SELECT A PIECE ↗</span></div><div id="textilePieces"></div></div>
-    </section>
-
     <section id="runway" class="runway chapter" aria-labelledby="runwayTitle"><div class="runway-head"><div><p class="kicker">An archive in space</p><h2 id="runwayTitle">The rotating edit.</h2><p>Bring a piece into focus. Explore the actual collection in space.</p></div><label class="runway-filter">Collection<select id="runwayFilter"><option value="all">All pieces</option><option value="seasonal">The collection</option><option value="lookbook">Lookbook</option><option value="studio">Colour studio</option><option value="rail">The rail</option></select></label></div><div id="runwayStage" class="runway-stage" aria-label="Spatial product gallery"></div><div class="runway-bottom"><div id="runwayInfo" aria-live="polite"></div><div class="runway-nav"><button type="button" id="runwayPrev" aria-label="Previous piece" disabled>←</button><output id="runwayStatus">00 / 00</output><button type="button" id="runwayNext" aria-label="Next piece" disabled>→</button></div></div></section>
+    <nav class="ff-also" aria-label="More ways to look">
+      <p>Two more ways to look</p>
+      <a href="#showroom"><span>The suspended atelier</span><small>Walk through silk prints ↗</small></a>
+      <a href="#runway"><span>The rotating edit</span><small>Turn the collection in space ↗</small></a>
+    </nav>
 
     <section id="shop" class="shop section chapter"><div class="section-head"><div><p class="kicker">The collection, in detail</p><h2>The everyday edit.</h2></div><p>Clothing for the way you move.</p></div><div class="shop-bar"><div class="shop-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="shopSearch" type="search" placeholder="Search pieces, colours, collections" aria-label="Search the collection" autocomplete="off"><kbd aria-hidden="true">/</kbd></div><label class="shop-sort"><span>Sort</span><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="stock">Available first</option></select></label><button type="button" id="filterToggle" class="outline shop-filter-toggle" aria-expanded="false" aria-controls="shopPanel">Filters <b id="filterBadge"></b></button></div><div id="filterButtons" class="chips" role="group" aria-label="Collections"></div><div class="shop-panel" id="shopPanel"><div class="fgroup"><span class="flabel">Size</span><div id="sizeFilters" class="chips" role="group" aria-label="Size"></div></div><div class="fgroup"><label class="flabel" for="priceMax">Price <output id="priceOut"></output></label><input type="range" id="priceMax" min="0" max="100" value="100"></div><label class="stock-filter"><input type="checkbox" id="stockOnly"> Available to buy</label><label class="stock-filter"><input type="checkbox" id="savedOnly"> Saved only</label><button type="button" class="plain" id="clearFilters" hidden>Clear all</button></div><div class="shop-meta"><span id="resultCount" aria-live="polite"></span><div id="activeTags"></div></div><div id="grid" class="product-grid"></div></section>
 
@@ -198,13 +189,11 @@
         </div>
       </div>
     </section>
-
-    <section class="closing-note chapter" aria-label="Closing campaign"><div class="closing-image"><img src="https://images.pexels.com/photos/28593649/pexels-photo-28593649/free-photo-of-fashion-editorial-modern-style-in-studio.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1300" alt="Licensed editorial fashion portrait by David Mosquera on Pexels; model is not FORM FOUR talent or an endorser" loading="lazy"></div><div class="closing-copy"><p class="kicker">The last frame</p><h2>Clothing in <i>motion.</i></h2><a href="#shop" class="outline link">Return to the collection <span aria-hidden="true">↑</span></a><small>Editorial stock image by David Mosquera / Pexels · The pictured model does not endorse FORM FOUR.</small></div></section>
   </main>
   <footer class="site-footer chapter">
     <div class="ff-foot-top">
-      <div><p class="kicker">An independent clothing studio</p><h2>Made to be worn,<br><i>not kept.</i></h2><p id="footerContact">Independent clothing studio.</p><a href="#home" class="footer-up">Back to the first frame ↑</a></div>
-      <nav aria-label="Rooms"><h3>The rooms</h3><a href="#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a><a href="#showroom">Atelier</a></nav>
+      <div><p class="kicker">An independent clothing studio</p><h2 id="footerTitle">Made to be worn,<br><i>not kept.</i></h2><p id="footerContact">Independent clothing studio.</p><a href="#home" class="footer-up">Back to the first frame ↑</a></div>
+      <nav aria-label="Rooms"><h3>The rooms</h3><a href="#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a><a href="#showroom">Atelier</a><a href="#runway">Rotating edit</a></nav>
       <nav aria-label="Collection"><h3>The collection</h3><a href="#shop">Shop all</a><a href="#new-arrivals">New pieces</a><a href="#lookbook">Lookbook</a><a href="#studio">Colour studio</a></nav>
       <nav class="footer-links-col" id="legalLinks" aria-label="Information"><h3>Information</h3><button data-page="faq" type="button">FAQ</button><button data-page="shipping" type="button">Shipping</button><button data-page="returns" type="button">Returns</button><button data-page="privacy" type="button">Privacy</button><button data-page="terms" type="button">Terms</button><button data-page="payment" type="button">Payments</button><a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Image credits &amp; license</a></nav>
     </div>

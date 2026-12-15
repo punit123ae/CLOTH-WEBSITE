@@ -182,9 +182,42 @@
   update(data);
   pieces=sceneCatalogue(data.products||[]);
   previewImages=pieces.filter(p=>p.worn).concat(pieces.filter(p=>!p.worn)).slice(0,7);preview.hidden=!previewImages.length;
-  dressCards(data.products||[]);
+  dressCards(data.products||[]);countCollections(data.products||[]);
   if(wordmark){const name=q('[data-brand]',wordmark);if(name&&!q('img',name))name.textContent=data.settings.brand||'FORM FOUR'}
   fit();stage(data);renderStory({settings:data.settings||{},run:++storyRun});onScroll();
  };
+ /* Two heavier rooms open on request instead of lengthening every visit. */
+ const extras={'#showroom':'Close the atelier','#runway':'Close the rotating edit'};
+ function reveal(hash,scroll){
+  const section=extras[hash]&&q(hash);if(!section||section.hidden)return false;
+  if(!q('.ff-close-room',section))section.prepend(button('ff-close-room',extras[hash]+' ×',()=>{section.classList.remove('is-open');history.replaceState(null,'',location.pathname);dispatchEvent(new Event('resize'));q('.ff-also a[href="'+hash+'"]')?.focus({preventScroll:true});q('.ff-also')?.scrollIntoView({block:'center'})}));
+  section.classList.add('is-open','is-visible');dispatchEvent(new Event('resize'));
+  if(scroll)section.scrollIntoView({behavior:reduced.matches?'auto':'smooth'});
+  return true;
+ }
+ document.addEventListener('click',e=>{const a=e.target.closest?.('a[href="#showroom"],a[href="#runway"]');if(a&&reveal(a.getAttribute('href'),true)){e.preventDefault();history.replaceState(null,'',a.getAttribute('href'))}},true);
+ addEventListener('hashchange',()=>reveal(location.hash,true));
+ // The showroom stays hidden until the catalogue arrives, so retry a direct link then.
+ const direct=q(location.hash==='#showroom'?'#showroom':location.hash==='#runway'?'#runway':null);
+ if(direct&&!reveal(location.hash,true))new MutationObserver((_,o)=>{if(reveal(location.hash,true))o.disconnect()}).observe(direct,{attributes:true,attributeFilter:['hidden']});
+
+ /* Moving text and film can be stopped. */
+ function pauser(cls,label,onToggle){const b=button(cls,'Pause',()=>{const held=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(held));b.textContent=held?'Play':'Pause';onToggle(held)});b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Pause '+label);return b}
+ const ticker=q('.ticker');
+ if(ticker&&!reduced.matches)ticker.append(pauser('ff-pause','moving announcement',held=>ticker.classList.toggle('is-held',held)));
+ const film=q('#campaignVideo');
+ if(film){const b=pauser('ff-pause ff-film-pause','background film',held=>{if(held){film.dataset.held='1';film.pause()}else{delete film.dataset.held;film.play().catch(()=>{})}});b.hidden=true;home.append(b);film.addEventListener('playing',()=>b.hidden=false);film.addEventListener('emptied',()=>{b.hidden=true})}
+
+ /* Collection cards show how much is really there. */
+ function countCollections(products){
+  for(const card of document.querySelectorAll('.category-card[data-category]')){
+   const rows=sceneCatalogue(products).filter(p=>p.collection===card.dataset.category);
+   let line=q('.ff-count',card);if(!line){line=node('div','ff-count');card.append(line)}
+   line.hidden=!rows.length;if(!rows.length)continue;
+   const thumbs=rows.slice(0,3).map(p=>{const b=button('',undefined,()=>open(p.id));b.setAttribute('aria-label','View '+p.name);const i=picture(p.image);i.loading='lazy';i.onerror=()=>b.remove();b.append(i);return b});
+   line.replaceChildren(...thumbs,node('span','',rows.length+(rows.length===1?' piece':' pieces')));
+  }
+ }
+
  onScroll();
 })();

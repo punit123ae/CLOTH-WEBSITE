@@ -65,7 +65,7 @@
   renderArrivals(latest.products||[],settings);
   const ioTarget=q('#home');
   if(video&&hero.video&&ioTarget&&'IntersectionObserver'in window&&!media.matches){
-   const io=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){video.play().catch(()=>{})}else video.pause()}},{threshold:.12});io.observe(ioTarget);
+   const io=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){if(!video.dataset.held)video.play().catch(()=>{})}else video.pause()}},{threshold:.12});io.observe(ioTarget);
   }
  }
  function money(value,currency='INR'){try{return new Intl.NumberFormat('en-IN',{style:'currency',currency,maximumFractionDigits:2}).format((Number(value)||0)/100)}catch{return String(value)}}

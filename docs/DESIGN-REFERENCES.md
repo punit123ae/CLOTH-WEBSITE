@@ -15,3 +15,12 @@ The sites were read as page text. Their animations could not be watched in the b
 | v0 templates (see HANDOFF.md) | Editorial type, ticker, shoppable presentation | Already in the storefront | — |
 
 Fonts: Instrument Serif and Instrument Sans, SIL Open Font License 1.1, self-hosted from the `@fontsource` packages (`public/fonts/`, licences alongside).
+
+## Storefront refinement (2026-12-15)
+
+Ideas only; no code, assets or captures were copied. The TinyFish observations were reported by its browsing agent and were not visually checked by Claude. See also VISUAL-REFERENCES.md.
+
+- Aperture: blur-to-sharp focus pull, used on the product image.
+- v0 Boty: sheet-style product and bag surfaces.
+- 60fps (Shop): add-to-bag flight to the bag control (existing effect, retargeted on phones).
+- Elio and VISUAL-REFERENCES guidance: fewer repeated showcases; heavier rooms on request.
