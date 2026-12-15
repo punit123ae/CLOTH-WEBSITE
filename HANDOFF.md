@@ -1,6 +1,13 @@
 # FORM FOUR — session handoff
 
-## Latest: Art direction pass, opening + first two sections (2026-12-15)
+## Latest: Art direction across all chapters (2026-12-15)
+
+- New `public/art.css` / `art.js` (loaded after home.*): one system for every chapter after the opening: bone paper and ink bands, outlined italic section numerals 01-06 with scroll drift, big serif headlines with a masked rise reveal, pleat dividers, arched product plates (new pieces, shop), ink Collections / Colour studio / footer with a brass disc. Hanging Room, Lookbook and shop internals are restyled only at the section level; their components are untouched.
+- From branch `v0/storefront-refinement` (14ac616), selectively taken: SVG heart icons for save buttons (`heart.svg`, `heart-filled.svg` plus the CSS mask rules) and the shorter atelier scroll (36vh per piece). Not taken: its index.html/home.js changes (older, would undo the opt-in rooms and iris story). Branch left unmerged.
+- Verified: `npm test`, headless Chromium at 1440px and 390px (every chapter), reduced motion (headlines visible, no clip), save toggle, atelier height 5580px to 3492px. Pexels images blocked in build environment; collection card photographs therefore showed alt text in screenshots. No real phone or Safari test.
+- Not redone: Wardrobe and Fitting Room pages, admin, the opt-in atelier/rotating-edit internals. Not deployed.
+
+## Art direction pass, opening + first two sections (2026-12-15)
 
 - Opening: a pleated drape parts over the page once per session (skippable; skipped with reduced motion or a hash link). It replaces the old brand opening (`.atelier-opening` hidden). Hero is now a bone-paper stage: oversized FORM / FOUR type that slides apart on scroll, a tone-coloured disc and pleat field that follow the selected garment, and a hand-drawn thread line, all original CSS/SVG in `home.js` / `home.css`. Real studio models still stand on top; custom admin campaigns still replace it.
 - Section two: manifesto sits in a pinned scene; an iris opens from the centre and turns the paper page into the dark Rooms section, with the words lit through it (`.ff-m`). Reduced motion shows static text.
