@@ -104,6 +104,64 @@ async function pricedCart(e,items) {
   return {id,name:p.name,size,qty,price:p.price};
  });
 }
+const privacyKinds=['access','correction','erasure','grievance'];
+const privacyFields='id,kind,note,status,response,created,updated';
+function customerAuth(s){auth(s);check(s.role==='customer','Customer account required',403)}
+async function privacyReady(e){check((await tables(e)).has('privacy_requests'),'Privacy requests require the store database update.',409)}
+function privacyInput(d,fields){check(Object.keys(d).every(k=>fields.includes(k)),'Unexpected privacy request field')}
+async function confirmCustomerPassword(e,req,s,d){
+ customerAuth(s);
+ await rate(e,req,'privacy-confirm',8,600,s.user_id);
+ const u=await first(e,"SELECT id,email,salt,pw FROM users WHERE id=? AND role='customer'",s.user_id);
+ check(u&&eq(await pw(passwordOf(d.password),u.salt),u.pw),'Password confirmation failed',401);
+ return {id:u.id,email:u.email};
+}
+async function ownPrivacyRequests(e,s,max){
+ return all(e,`SELECT ${privacyFields} FROM privacy_requests WHERE user_id=? ORDER BY created DESC,id DESC LIMIT ?`,s.user_id,max);
+}
+async function privacyRead(e,s,path){
+ if(path==='admin/privacy-requests'){
+  auth(s,true);await privacyReady(e);
+  return json(await all(e,`SELECT r.id,r.kind,r.note,r.status,r.response,r.created,r.updated,u.email
+  FROM privacy_requests r JOIN users u ON u.id=r.user_id
+  ORDER BY CASE r.status WHEN 'pending' THEN 0 ELSE 1 END,CASE WHEN r.status='pending' THEN r.created END ASC,r.updated DESC,r.id LIMIT 200`));
+ }
+ customerAuth(s);await privacyReady(e);
+ return json(await ownPrivacyRequests(e,s,100));
+}
+async function privacyWrite(e,req,s,path,d){
+ if(path==='admin/privacy-response'){
+  auth(s,true);await privacyReady(e);
+  privacyInput(d,['id','response']);
+  const id=txt(d.id,48),response=txt(d.response,1000);
+  const r=await run(e,"UPDATE privacy_requests SET response=?,status='responded',updated=? WHERE id=? AND status='pending'",response,now(),id);
+  check(r.meta.changes===1,'Request is no longer pending.',409);return json({saved:true});
+ }
+ customerAuth(s);await privacyReady(e);
+ if(path==='privacy/export'){
+  privacyInput(d,['password']);
+  const profile=await confirmCustomerPassword(e,req,s,d);
+  const orders=await all(e,'SELECT id,items,total,currency,created,status,address,shipping,payment_status FROM orders WHERE user_id=? ORDER BY created DESC,id DESC LIMIT 501',s.user_id);
+  const requests=await ownPrivacyRequests(e,s,501);
+  check(orders.length<=500&&requests.length<=500,'This account requires an assisted export. Submit an access request.',409);
+  return json({scope:'Account profile, order records and privacy requests stored by the application; not infrastructure logs or browser storage.',exported:now(),profile,orders:orders.map(order),requests},200,{'Cache-Control':'private, no-store'});
+ }
+ if(path==='privacy/request'){
+  privacyInput(d,['kind','note','password']);
+  check(privacyKinds.includes(d.kind),'Choose a valid request type');
+  const note=txt(d.note??'',500,false);
+  await confirmCustomerPassword(e,req,s,d);
+  await rate(e,req,'privacy-request',10,86400,s.user_id);
+  const stamp=now(),id=hex();
+  const r=await run(e,"INSERT INTO privacy_requests(id,user_id,kind,note,created,updated) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",id,s.user_id,d.kind,note,stamp,stamp);
+  check(r.meta.changes===1,'You already have a pending request of this type.',409);
+  return json({id,status:'pending'},201);
+ }
+ privacyInput(d,['id']);
+ const result=await run(e,"UPDATE privacy_requests SET status='withdrawn',updated=? WHERE id=? AND user_id=? AND status='pending'",now(),txt(d.id,48),s.user_id);
+ check(result.meta.changes===1,'Pending request not found.',404);
+ return json({withdrawn:true});
+}
 async function api(e,req,path){
  if(path.startsWith('studio-runner/')){
   const action=path.slice(14),token=e.STUDIO_WORKER_TOKEN;
@@ -119,6 +177,7 @@ async function api(e,req,path){
   const result=await studioAdmin(e,action,Object.fromEntries(new URL(req.url).searchParams));
   return result instanceof Response?result:json(result);
  }
+ if(['privacy/requests','admin/privacy-requests'].includes(path))return privacyRead(e,s,path);
  if(path==='store'){const campaign=await campaignState(e);return json({settings:await settings(e),products:await applyStudioImages(e,(await catalogRows(e,'WHERE active=1')).products),campaign:campaign.published,scenes:await scenesState(e,true)})}
  if(path==='session'){if(s)return json(view(s));await rate(e,req,'session',90,600);return newSession(e,req)}
  if(path==='setup-status')return json({available:Boolean(e.SETUP_TOKEN)&&!await first(e,"SELECT id FROM users WHERE role='admin'")});
@@ -133,6 +192,7 @@ async function api(e,req,path){
  check(req.method==='POST','Method not allowed',405);check(req.headers.get('Origin')===new URL(req.url).origin,'Invalid origin',403);check(s&&eq(req.headers.get('X-CSRF-Token'),s.csrf),'Session expired. Reload this page.',403);if(path.startsWith('admin/'))auth(s,true);const bucket=['login','register','setup'].includes(path)?['auth',12]:path.startsWith('admin/')?['admin',900]:['write',180];await rate(e,req,...bucket,600);let d=await body(req,['admin/upload','admin/scene-upload','admin/ai-studio/reference','admin/ai-studio/manual'].includes(path)?5_600_000:65536);
  if(path.startsWith('admin/'))s=await touchAdmin(e,s);
  if(path==='admin/activity')return json(view(s));
+ if(['privacy/export','privacy/request','privacy/withdraw','admin/privacy-response'].includes(path))return privacyWrite(e,req,s,path,d);
  if(path.startsWith('admin/ai-studio/')){
   const action=path.slice(16);
   check(['reference','queue','approve','manual','restore'].includes(action),'Not found',404);
@@ -179,7 +239,7 @@ async function api(e,req,path){
  }
  if(path==='admin/settings'){let current=await settings(e),changes=[];for(let [k,v] of Object.entries(d)){check(Object.hasOwn(current,k),'Unknown setting');v=txt(v,5000,['brand','tagline',...groups].includes(k));if(k==='currency')check(currencies.includes(v)&& (v===current.currency||!await first(e,'SELECT id FROM orders LIMIT 1')),'Invalid currency or orders already exist');if(k==='accent')check(/^#[a-f0-9]{6}$/i.test(v),'Invalid colour');if(k==='logo'||k==='share_image')await imagePath(e,v);if(k==='checkout')check(['disabled','cod'].includes(v),'Invalid checkout mode');if(k==='shipping_fee')check(/^\d{1,8}$/.test(v),'Shipping fee must be minor currency units');changes.push(stmt(e,'UPDATE settings SET value=? WHERE key=?',v,k))}if(changes.length)await e.DB.batch(changes);return json(await settings(e))}
  if(path==='bag/validate'){const items=await pricedCart(e,cartItems(d.items));return json({items,currency:(await settings(e)).currency})}
- if(path==='checkout'){auth(s);let set=await settings(e);check(set.checkout==='cod','Ordering is not yet open',409);check(['privacy','terms','returns','shipping'].every(k=>set[k]?.trim()),'Ordering is paused until the store publishes its policies.',409);let rid=txt(d.request_id,80);check(/^[a-zA-Z0-9-]{16,80}$/.test(rid),'Invalid cart');let address=Object.fromEntries(['name','line','city','postal','phone','country'].map(k=>[k,txt(d.address?.[k],200)]));const clean=cartItems(d.items);let old=await first(e,'SELECT * FROM orders WHERE user_id=? AND request_id=?',s.user_id,rid);const repeat=r=>{let o=order(r);check(JSON.stringify(o.address)===JSON.stringify(address)&&o.items.length===clean.size&&o.items.every(i=>clean.get(JSON.stringify([i.id,i.size]))===i.qty),'Checkout reference already used',409);return json(o)};if(old)return repeat(old);const rows=await pricedCart(e,clean),shipping=Number(set.shipping_fee),total=rows.reduce((sum,row)=>sum+row.price*row.qty,shipping);check(d.expected_total===total&&d.currency===set.currency,'Price changed. Refresh your bag before ordering.',409);let oid=hex();try{await run(e,'INSERT INTO orders(id,user_id,items,total,currency,created,request_id,status,address,shipping) VALUES(?,?,?,?,?,?,?,?,?,?)',oid,s.user_id,JSON.stringify(rows),total,set.currency,now(),rid,'placed',JSON.stringify(address),shipping)}catch(err){old=await first(e,'SELECT * FROM orders WHERE user_id=? AND request_id=?',s.user_id,rid);if(old)return repeat(old);if(/stock_or_price_changed|price_changed|checkout_disabled/.test(String(err)))throw new Bad('Stock or price changed. Refresh the store.',409);throw err}return json(order(await first(e,'SELECT * FROM orders WHERE id=?',oid)),201)}
+ if(path==='checkout'){auth(s);let set=await settings(e);check(set.checkout==='cod','Ordering is not yet open',409);check(['privacy','terms','returns','shipping'].every(k=>set[k]?.trim()),'Ordering is paused until the store publishes its policies.',409);let rid=txt(d.request_id,80);check(/^[a-zA-Z0-9-]{16,80}$/.test(rid),'Invalid cart');let address=Object.fromEntries(['name','line','city','postal','phone','country'].map(k=>[k,txt(d.address?.[k],200)]));check(address.country.toLowerCase()==='india','Delivery is available within India only',400);address.country='India';const clean=cartItems(d.items);let old=await first(e,'SELECT * FROM orders WHERE user_id=? AND request_id=?',s.user_id,rid);const repeat=r=>{let o=order(r);check(JSON.stringify(o.address)===JSON.stringify(address)&&o.items.length===clean.size&&o.items.every(i=>clean.get(JSON.stringify([i.id,i.size]))===i.qty),'Checkout reference already used',409);return json(o)};if(old)return repeat(old);const rows=await pricedCart(e,clean),shipping=Number(set.shipping_fee),total=rows.reduce((sum,row)=>sum+row.price*row.qty,shipping);check(d.expected_total===total&&d.currency===set.currency,'Price changed. Refresh your bag before ordering.',409);let oid=hex();try{await run(e,'INSERT INTO orders(id,user_id,items,total,currency,created,request_id,status,address,shipping) VALUES(?,?,?,?,?,?,?,?,?,?)',oid,s.user_id,JSON.stringify(rows),total,set.currency,now(),rid,'placed',JSON.stringify(address),shipping)}catch(err){old=await first(e,'SELECT * FROM orders WHERE user_id=? AND request_id=?',s.user_id,rid);if(old)return repeat(old);if(/stock_or_price_changed|price_changed|checkout_disabled/.test(String(err)))throw new Bad('Stock or price changed. Refresh the store.',409);throw err}return json(order(await first(e,'SELECT * FROM orders WHERE id=?',oid)),201)}
  if(path==='admin/payment'){let id=txt(d.id,64);check(d.collected===true,'Invalid payment update');let r=await run(e,"UPDATE orders SET payment_status='collected' WHERE id=? AND status='delivered' AND payment_status='unpaid'",id);check(r.meta.changes===1,'Only delivered unpaid orders can be marked collected',409);return json({collected:true})}
  if(path==='cancel'||path==='admin/order'){auth(s,path==='admin/order');let oid=txt(d.id,64),o=await first(e,'SELECT * FROM orders WHERE id=?',oid),target=path==='cancel'?'cancelled':d.status;check(o&&(s.role==='admin'&&path==='admin/order'||o.user_id===s.user_id),'Order not found',404);let allowed={placed:['processing','cancelled'],processing:['shipped','cancelled'],shipped:['delivered'],delivered:[],cancelled:[]};check((path!=='cancel'||o.status==='placed')&&allowed[o.status]?.includes(target),'Invalid order transition',409);let r=await run(e,'UPDATE orders SET status=? WHERE id=? AND status=?',target,oid,o.status);check(r.meta.changes===1,'Order changed. Reload.',409);return json({status:target})}
  throw new Bad('Not found',404);

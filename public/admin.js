@@ -494,9 +494,26 @@ function campaignStudio(){
   previewBox.dataset.mode=setPreviewOriginal||'desktop';
   renderPreview();
 }
+function privacyInbox(){
+ const panel=card('Privacy requests',el('p','Review customer requests here. Sending a response records your reply; it does not automatically change or delete account or order records.','muted'));
+ const body=el('div');panel.append(body);body.append(el('p','Loading requests…','muted'));
+ const labels={access:'Access / copy of data',correction:'Correction',erasure:'Erasure',grievance:'Privacy complaint'};
+ function inspect(r){
+  const form=el('form',undefined,'form'),[label,input]=area('Response to customer','',4);input.maxLength=1000;input.required=true;
+  const send=el('button','Send response','btn solid');send.type='submit';
+  form.append(label,send);
+  form.onsubmit=async e=>{e.preventDefault();if(!await ask({title:'Send this response?',text:'This closes the pending request with a visible reply. It does not perform erasure or modify the order records.'}))return;if(await act(send,()=>api('admin/privacy-response',{id:r.id,response:input.value}),'Response recorded'))ed.close()};
+  drawer(labels[r.kind]||r.kind,el('p',r.email),el('p',r.status+' · '+day(r.created)),el('p',r.note||'No description supplied.'),r.response?el('p','Response: '+r.response):null,r.status==='pending'?form:null);
+ }
+ api('admin/privacy-requests').then(rows=>{
+  if(!panel.isConnected)return;
+  body.replaceChildren(el('p','Up to 200 requests; pending requests shown first.','muted'),table(['Customer','Request','Submitted','Status',''],rows.map(r=>[r.email,labels[r.kind]||r.kind,day(r.created),badge(r.status),btn('Review',()=>inspect(r),'btn')]),'No privacy requests.'));
+ }).catch(err=>{if(panel.isConnected)body.replaceChildren(el('p',err.message,'notice'))});
+ return panel;
+}
 function support(){
-  root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. The store has no ticket inbox, so customers contact you directly.'),
-    settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']],'New customer accounts require a published privacy policy. Checkout also requires shipping, returns and terms. Enter the actual reviewed store policies; do not use placeholder text.'));
+  root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. Signed-in customers can submit privacy requests; other support uses your configured contact details.'),
+    settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']],'New customer accounts require a published privacy policy. Checkout also requires shipping, returns and terms. Enter the actual reviewed store policies; do not use placeholder text.'),privacyInbox());
 }
 const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,aiStudio:()=>renderAIStudio(),campaign:campaignStudio,branding,support};
 
