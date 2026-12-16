@@ -187,3 +187,26 @@ Based on `f44e46e`. The owner requested state/UT-wide delivery with optional PIN
 - Additive `0014_returns.sql`: captures delivery event time for future deliveries, then permits item/quantity return or exchange requests and tracks pending, approved, received, rejection/withdrawal, exchange completion, fictional refund completion. Seven days from recorded delivery for ordinary fit/change-of-mind requests; specific problems/other circumstances and historical deliveries without timestamps require manual review. Owner can view requests in Admin > Returns & exchanges. No stock restocking, dispatch, refund or payment transfer is automatically performed. Item value is a reference, not a finalized refund amount.
 - Bank details: disposable preview/test adapter enables `REFUND_TEST_MODE=1` only in mock environment. Shopper can submit **only fixed fictional bank details** after approval. No real account or IFSC numbers are accepted or stored; only a demo-submission flag. Owner may simulate payout after marking receipt and COD collection. Deployed Worker has test mode off unless explicitly configured by owner; no live bank payout/provider is implemented. Do not enable test-mode flags in a real store.
 - 57/57 before, 64/64 after local regression tests; source syntax verified. Browser/device and real D1/worker not verified (Chromium executable missing). No deployment, live policy changes, production migration, payment activation, real financial/customer data or paid integration. Apply migrations 0011–0014 and configure coverage with verified shipping rules before an approved future deployment.
+
+## Shipping charges (2026-12-16)
+
+- Migration `0015_shipping.sql`: `shipping_rules` table, `orders.charges` column, and a replaced `order_guard` trigger. Run `npm run db:local` / `db:remote` before use; without it checkout uses the flat fee.
+- `src/shipping.mjs`; `GET delivery/quote`, `GET|POST admin/shipping`; admin form under Payments; checkout shows the breakdown before confirmation. Free delivery applies at or above the threshold and does not waive the COD charge.
+- Verified: `npm test` only. No browser or mobile check. Not deployed.
+- Still to do: order tracking, return/replacement shipment tracking, invoices and merchant details. Order history does not yet itemise delivery and COD charges.
+
+## Order tracking, invoices, checkout fixes (2026-12-16)
+
+- Fixed: checkout `submit`/`cost`/`refresh` were block-scoped inside `try` and unreachable by the submit handler.
+- Checkout now rejects the order atomically if shipping rules or the flat fee change after pricing (`shipping_revision`).
+- Migrations: apply `0015` then `0016` (`0016` backfills only `placed` and recorded delivery events).
+- Tracking (`src/tracking.mjs`, `public/tracking.js`): order stages incl. confirmed, packed, out for delivery, returned; courier/number/https link; pickup and replacement legs. Order history and admin order drawer show timelines and itemised delivery/COD.
+- Invoices: `/api/invoice?order=ID[&download=1]`, printable HTML, not a tax invoice, no GST fields. Merchant details under Payments.
+- Verified: `npm test`; `python3 tests/ui-checkout.py` (checkout, order history, admin tracking update; 1440px and 390px; no page errors).
+- Not verified: other browsers, screen readers, invoice print layout, return tracking screens in a browser, real D1. Privacy data export does not include tracking events. Not deployed.
+
+### Integration verification (2026-12-16)
+
+- Independently reviewed the cumulative Claude ZIP against the delivery/returns baseline `36ecf11`. Fixed the outstanding customer data-export gap: password-confirmed exports include only the customer's own shipment events, courier references and itemised order charges, with bounded export sizes and assisted-export fallback. Also reject tracking links containing embedded credentials; show the current tracking stage even for orders with limited historical events.
+- Shipping migration `0015` replaces the historical flat-fee trigger; the complete upgrade requires `0016` for atomic shipping revision checks. Pricing and shipping-rule writes fail closed in the intermediate schema. New tests cover the upgrade with existing orders, cross-account export isolation and concurrent flat-fee changes. Apply both migrations to a disposable local database first. Production migration/deployment requires separate approval.
+- Independent local SQLite regression suite: **72 passed, 0 failed**; JS syntax checked. Claude reported desktop/mobile browser smoke tests on the supplied ZIP, but the integration environment has no Playwright Chromium executable, so browser tests could not be independently rerun after the final changes. Real D1, real devices, invoice print layout and return/exchange UI remain unverified. Tracking is manually recorded, not courier-synchronised; returned is a timeline milestone, with underlying fulfilment status retained for existing refund and return workflows. Printable order summaries are not tax invoices. No actual refunds, payments, courier requests, production changes or paid services.

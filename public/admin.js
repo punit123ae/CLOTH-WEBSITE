@@ -136,7 +136,7 @@ function orderDrawer(o){
     table(['Item','Size','Qty','Amount'],o.items.map(i=>[i.name,i.size,i.qty,money(i.price*i.qty,o.currency)])),
     el('p','Shipping '+money(o.shipping,o.currency)+' · Total '+money(o.total,o.currency),'total'),
     el('h3','Deliver to'),el('p',[o.address.name,o.address.line,o.address.city,o.address.state,o.address.postal,o.address.country,o.address.phone].join('\n'),'address'),
-    el('small','Reference '+o.id,'muted'),actions);
+    el('small','Reference '+o.id,'muted'),actions,FormTracking(o),trackingForm(o));
 }
 const collectButton=(o,after)=>{const b=btn('Confirm cash collected',async()=>{if(!await ask({title:'Record payment?',text:'Confirm that '+money(o.total,o.currency)+' was actually received.'}))return;if(await act(b,()=>api('admin/payment',{id:o.id,collected:true}),'Payment recorded'))after?.()},'btn solid');return b};
 
@@ -166,7 +166,43 @@ function payments(){
   const stat=(l,v,s)=>box('card kpi',el('small',l),el('strong',v),el('span',s,'muted'));
   root.append(box('kpis',stat('Cash collected',money(sum(done,o=>o.total)),done.length+' orders'),stat('Delivered, awaiting cash',money(sum(due,o=>o.total)),due.length+' orders'),stat('Still in fulfilment',money(sum(open,o=>o.total)),open.length+' orders')),
     card('Awaiting collection',table(['Order','Customer','Value',''],due.map(o=>[btn('#'+o.id.slice(0,8),()=>orderDrawer(o),'link'),o.email,money(o.total,o.currency),collectButton(o)]),'Nothing outstanding.')),
-    settingsForm('Checkout',[['checkout','Ordering','select',[['disabled','Closed — browsing only'],['cod','Open — cash on delivery']]],['shipping_fee','Flat shipping fee ('+settings.currency+')','money'],['payment','Payment note shown to shoppers','area']],'Cash on delivery is the only payment method this store supports. No online payment gateway is connected.'));
+    settingsForm('Checkout',[['checkout','Ordering','select',[['disabled','Closed — browsing only'],['cod','Open — cash on delivery']]],['shipping_fee','Flat shipping fee ('+settings.currency+')','money'],['payment','Payment note shown to shoppers','area']],'Cash on delivery is the only payment method this store supports. No online payment gateway is connected.'),shippingCard(),merchantCard());
+}
+
+function simpleForm(names,label,submit){
+  const f=el('form',undefined,'form'),inputs={};
+  for(const [k,text,choices] of names){const l=el('label',text),i=el(choices?'select':'input');for(const [v,t] of choices||[]){const o=el('option',t);o.value=v;i.append(o)}l.append(i);f.append(l);inputs[k]=i}
+  const save=el('button',label,'btn solid');save.type='submit';f.append(save);
+  f.onsubmit=e=>{e.preventDefault();act(save,()=>submit(Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value.trim()]))),'Saved')};
+  return {f,inputs};
+}
+function trackingForm(o){
+  const wrap=el('div');
+  api('tracking?order='+o.id).then(t=>{
+    const targets=[['order|','Order ('+t.stage.replace(/_/g,' ')+')'],...t.requests.flatMap(r=>[['pickup|'+r.id,'Return pickup '+r.id.slice(0,6)],...(r.kind==='exchange'?[['replacement|'+r.id,'Replacement '+r.id.slice(0,6)]]:[])])];
+    const stages=[['','Keep current status'],...['confirmed','packed','shipped','out_for_delivery','delivered','cancelled','returned','scheduled','picked_up'].map(s=>[s,s.replace(/_/g,' ')])];
+    const {f}=simpleForm([['target','Shipment',targets],['stage','New status',stages],['courier','Courier name'],['number','Tracking number'],['url','Tracking link (https)']],'Update tracking',async v=>{const [leg,ref]=v.target.split('|');await api('admin/tracking',{...v,order:o.id,leg,ref});ed.close()});
+    wrap.append(el('h3','Tracking'),f);
+  }).catch(err=>wrap.append(el('p',err.message,'muted')));
+  return wrap;
+}
+function merchantCard(){
+  const {f,inputs}=simpleForm([['name','Business name'],['address','Address'],['email','Email'],['phone','Phone']],'Save merchant details',v=>api('admin/merchant',v));
+  api('admin/merchant').then(m=>{for(const k in inputs)inputs[k].value=m[k]||''}).catch(()=>{});
+  return card('Invoice details',el('p','Shown on order summaries. Leave blank anything you do not have.','muted'),f);
+}
+function shippingCard(){
+  const f=el('form',undefined,'form'),list=el('div'),inputs={};
+  const add=(key,label,type='number')=>{const l=el('label',label),i=el('input');i.type=type;i.name=key;if(type==='number'){i.min='0';i.step=key.startsWith('eta')?'1':'0.01'}l.append(i);f.append(l);inputs[key]=i};
+  add('state','State or union territory (blank for nationwide)','text');add('pin','PIN code (blank for whole state)','text');
+  add('fee','Delivery charge');add('cod_fee','Cash on delivery charge');add('free_over','Free delivery from order value (nationwide only)');add('eta_min','Fastest delivery, days');add('eta_max','Slowest delivery, days');
+  const save=el('button','Save shipping rule','btn solid');save.type='submit';f.append(save);
+  const num=(k,x)=>inputs[k].value===''?null:Math.round(Number(inputs[k].value)*x);
+  const load=async()=>{const rows=await api('admin/shipping');list.replaceChildren(...rows.map(r=>{const name=r.pin?r.state+' '+r.pin:r.state||'Nationwide';const line=box('row tight',el('span',name+': delivery '+(r.fee==null?'inherited':money(r.fee))+', COD '+(r.cod_fee==null?'inherited':money(r.cod_fee))+(r.free_over?', free from '+money(r.free_over):'')+(r.eta_max==null?'':', '+(r.eta_min??r.eta_max)+'–'+r.eta_max+' days')),
+    btn('Edit',()=>{for(const k in inputs)inputs[k].value=r[k]==null?'':['fee','cod_fee','free_over'].includes(k)?r[k]/100:r[k];inputs.state.focus()},'link'),btn('Delete',async()=>{await act(null,()=>api('admin/shipping',{state:r.state,pin:r.pin,remove:true}),'Rule deleted');load()},'link danger'));return line}))};
+  f.onsubmit=async e=>{e.preventDefault();await act(save,()=>api('admin/shipping',{state:inputs.state.value.trim(),pin:inputs.pin.value.trim(),fee:num('fee',100),cod_fee:num('cod_fee',100),free_over:num('free_over',100),eta_min:num('eta_min',1),eta_max:num('eta_max',1)}),'Saved');load()};
+  load().catch(err=>list.replaceChildren(el('p',err.message)));
+  return card('Shipping charges',el('p','A PIN rule overrides its state, which overrides the nationwide rule. Blank fields inherit. Coverage is still set under delivery settings.','muted'),f,list);
 }
 
 /* ---------- catalog ---------- */
