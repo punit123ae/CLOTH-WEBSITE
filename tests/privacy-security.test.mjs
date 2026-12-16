@@ -107,7 +107,7 @@ test('registration and checkout fail closed when actual policy text is missing; 
  assert.equal((await customer.api('register',credentials)).status,200);
  await admin.api('admin/settings',{checkout:'cod'});
  const product=await admin.api('admin/product',item);
- const cart={items:[{id:product.out.id,size:'M',qty:1}],request_id:'synthetic-order-0001',expected_total:100,currency:'INR',address:{name:'Fixture',line:'Test',city:'Test',postal:'000',phone:'000',country:'India'}};
+ const cart={items:[{id:product.out.id,size:'M',qty:1}],request_id:'synthetic-order-0001',expected_total:100,currency:'INR',address:{name:'Fixture',line:'Test',city:'Test',postal:'411001',state:'Maharashtra',phone:'000',country:'India'}};
  assert.equal((await customer.api('checkout',cart)).status,409);
  assert.equal(e.db.prepare('SELECT count(*) AS n FROM orders').get().n,0);
  await admin.api('admin/settings',{terms:'Synthetic terms',shipping:'Synthetic shipping',returns:'Synthetic returns'});

@@ -37,3 +37,7 @@
 ## Before a real launch
 
 Owner/merchant and qualified reviewer must supply the actual legal identity, merchant address, public support/grievance contact, eligibility rules, tax/product disclosures, shipping plans, return windows, privacy inventory, retention and request-handling responsibilities. Review current Indian rules and applicability (see COMPLIANCE-AUDIT.md). Then publish reviewed text through Admin > Legal & support. Keep ordering closed until the operational and security release checks have been completed. Do not use real customer records in development.
+
+### Owner-confirmed update
+
+Ordinary return/exchange requests: seven days from recorded delivery. Product defects, incorrect items, late delivery, and other circumstances can be reviewed individually outside the ordinary window; the code must not treat a blanket seven-day limit as a waiver of applicable consumer remedies. Bank transfer is the intended refund method, but testing supports only fixed fictional bank details and a simulated outcome, with no money movement. Do not request real bank details or claim a refund has been sent. Decide actual refund processing, shipping treatment, return condition, exchange stock/logistics and legally applicable handling before opening the real store.

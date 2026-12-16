@@ -70,7 +70,7 @@ test('password-confirmed export contains only the customer’s stored profile, o
  const e=environment(),admin=await owner(e),a=await customer(e,'a@example.test'),b=await customer(e,'b@example.test');
  assert.equal((await admin('admin/settings',{checkout:'cod'})).status,200);
  const product=(await admin('admin/product',{name:'Fixture shirt',collection:'rail',price:100,color:'#123456',kind:'shirt',stock:{M:4},active:true,description:'Synthetic',image:''})).out.id;
- const cart=(name,ref)=>({items:[{id:product,size:'M',qty:1}],request_id:ref,expected_total:100,currency:'INR',address:{name,line:'Synthetic address',city:'Fixture',postal:'000',phone:'000',country:'India'}});
+ const cart=(name,ref)=>({items:[{id:product,size:'M',qty:1}],request_id:ref,expected_total:100,currency:'INR',address:{name,line:'Synthetic address',city:'Fixture',postal:'411001',state:'Maharashtra',phone:'000',country:'India'}});
  const o1=(await a('checkout',cart('Synthetic A','request-fixture-0001')));assert.equal(o1.status,201);
  const o2=(await b('checkout',cart('Synthetic B','request-fixture-0002')));assert.equal(o2.status,201);
  await a('privacy/request',request('access','A note'));await b('privacy/request',request('access','B note'));
@@ -112,7 +112,7 @@ test('test-store checkout accepts India deliveries only without changing existin
  const e=environment(),admin=await owner(e),c=await customer(e,'buyer@example.test');
  assert.equal((await admin('admin/settings',{checkout:'cod'})).status,200);
  const id=(await admin('admin/product',{name:'Synthetic shirt',collection:'rail',price:100,color:'#123456',kind:'shirt',stock:{M:2},active:true,description:'Fixture',image:''})).out.id;
- const cart={items:[{id,size:'M',qty:1}],request_id:'fixture-address-0001',expected_total:100,currency:'INR',address:{name:'Synthetic Buyer',line:'Fixture',city:'Fixture',postal:'000000',phone:'0000000000',country:'Singapore'}};
+ const cart={items:[{id,size:'M',qty:1}],request_id:'fixture-address-0001',expected_total:100,currency:'INR',address:{name:'Synthetic Buyer',line:'Fixture',city:'Fixture',postal:'411001',state:'Maharashtra',phone:'0000000000',country:'Singapore'}};
  assert.equal((await c('checkout',cart)).status,400);
  assert.equal(e.db.prepare('SELECT count(*) AS n FROM orders').get().n,0);
  cart.address.country='india';

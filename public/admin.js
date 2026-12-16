@@ -8,8 +8,9 @@ const remember=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
 /* ---------- helpers ---------- */
 const ICONS={dashboard:'M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z',analytics:'M4 20V10M10 20V4M16 20v-7M22 20H2',orders:'M6 7h12l1 14H5zM9 10V6a3 3 0 0 1 6 0v4',customers:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7',payments:'M2 5h20v14H2zM2 10h20M6 15h4',products:'M8 3 2 7l3 4 2-1v11h10V10l2 1 3-4-6-4a4 4 0 0 1-8 0z',collections:'M12 3 2 8l10 5 10-5zM2 13l10 5 10-5',inventory:'M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8',samples:'M9 3h6M10 3v6l-6 10a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2l-6-10V3M7 15h10',branding:'M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.500-3s0-3 2.500-3h2c2 0 3-1 3-3 0-5-4-9-9-9zM7 12h.01M9 8h.01M15 8h.01',support:'M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4'};
 ICONS.campaign='M3 4h18v16H3zM7 15l3-4 3 2 3-5 3 7M7 8h.01';
+ICONS.delivery='M3 7h11v10H3zM14 11h4l3 3v3h-7zM6 19h1m11 0h1';ICONS.returns='M4 10h11a5 5 0 0 1 0 10h-3M4 10l5-5M4 10l5 5';
 ICONS.aiStudio='M4 4h16v16H4zM7 15l3-4 3 3 2-2 2 3M15 8h.01';
-const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces',aiStudio:'AI Studio'}],['Store',{campaign:'Campaign Studio',branding:'Branding',support:'Legal & support'}]];
+const NAV=[['Overview',{dashboard:'Dashboard',analytics:'Analytics'}],['Sales',{orders:'Orders',returns:'Returns & exchanges',customers:'Customers',payments:'Payments'}],['Catalog',{products:'Products',collections:'Collections',inventory:'Inventory',samples:'Sample pieces',aiStudio:'AI Studio'}],['Store',{campaign:'Campaign Studio',delivery:'Delivery coverage',branding:'Branding',support:'Legal & support'}]];
 const TITLES=Object.assign({},...NAV.map(g=>g[1]));
 function icon(k){const ns='http://www.w3.org/2000/svg',s=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('aria-hidden','true');p.setAttribute('d',ICONS[k]);s.append(p);return s}
 const sample=p=>p.id.startsWith('demo-'),units=p=>Object.values(p.stock).reduce((a,b)=>a+b,0),isLow=p=>Object.values(p.stock).some(n=>n<=LOW),name=k=>settings[k]||k;
@@ -134,7 +135,7 @@ function orderDrawer(o){
     box('row',badge(o.status),badge(o.payment_status)),el('p',o.email+' · '+day(o.created),'muted'),
     table(['Item','Size','Qty','Amount'],o.items.map(i=>[i.name,i.size,i.qty,money(i.price*i.qty,o.currency)])),
     el('p','Shipping '+money(o.shipping,o.currency)+' · Total '+money(o.total,o.currency),'total'),
-    el('h3','Deliver to'),el('p',[o.address.name,o.address.line,o.address.city,o.address.postal,o.address.country,o.address.phone].join('\n'),'address'),
+    el('h3','Deliver to'),el('p',[o.address.name,o.address.line,o.address.city,o.address.state,o.address.postal,o.address.country,o.address.phone].join('\n'),'address'),
     el('small','Reference '+o.id,'muted'),actions);
 }
 const collectButton=(o,after)=>{const b=btn('Confirm cash collected',async()=>{if(!await ask({title:'Record payment?',text:'Confirm that '+money(o.total,o.currency)+' was actually received.'}))return;if(await act(b,()=>api('admin/payment',{id:o.id,collected:true}),'Payment recorded'))after?.()},'btn solid');return b};
@@ -494,6 +495,66 @@ function campaignStudio(){
   previewBox.dataset.mode=setPreviewOriginal||'desktop';
   renderPreview();
 }
+function delivery(){
+ const panel=card('Delivery coverage',el('p','Enable a state for statewide delivery, or choose individual PIN codes. The bundled directory is a reference, not a carrier guarantee; confirm actual serviceability. Conflicting PIN mappings require an explicit allow rule.','muted')),body=el('div');
+ panel.append(body);root.append(panel);
+ async function draw(){
+  try{
+   const states=await api('admin/delivery');if(!panel.isConnected)return;
+   body.replaceChildren(table(['State / union territory','Coverage','Directory PINs','PIN rules'],states.map(row=>{
+    const [label,mode]=select('Delivery coverage for '+row.state,[['off','Not delivering'],['all','Entire state'],['selected','Selected PINs only']],row.mode);
+    mode.onchange=async()=>{mode.disabled=true;try{
+     if(mode.value==='off'&&!await ask({title:'Remove '+row.state+'?',text:'This disables delivery and resets its specific PIN rules.'})){mode.value=row.mode;return}
+     await api('admin/delivery-state',{state:row.state,mode:mode.value});await draw();toast('Coverage saved');
+    }catch(err){toast(err.message);mode.value=row.mode}finally{mode.disabled=false}};
+    return [row.state,label,String(row.total),btn('Manage PINs',()=>manage(row.state),'btn')];
+   })));
+  }catch(err){body.replaceChildren(el('p',err.message,'notice'))}
+ }
+ function manage(stateName){
+  const box_=el('div'),[label,searchInput]=field('Search PIN (prefix)','search'),content=el('div'),prev=btn('Previous',()=>{page--;loadPins()},'btn'),next=btn('Next',()=>{page++;loadPins()},'btn'),info=el('span');let page=0,revision=0;
+  searchInput.maxLength=6;searchInput.inputMode='numeric';
+  box_.append(el('p','Allow or exclude listed PINs. Reset returns that PIN to the state’s coverage mode.'),label,content,box('row',prev,info,next));
+  drawer(stateName+' · PIN codes',box_);
+  async function loadPins(){
+   const n=++revision;prev.disabled=next.disabled=true;
+   try{
+    const data=await api('admin/delivery/pins?state='+encodeURIComponent(stateName)+'&q='+encodeURIComponent(searchInput.value.trim())+'&page='+page);
+    if(n!==revision||!box_.isConnected)return;
+    if(data.mode==='off')content.replaceChildren(el('p','Enable this state in Delivery coverage before changing PINs.','notice'));else content.replaceChildren();
+    const rows=data.rows.map(p=>{
+     const rule=p.override===null?'Default':p.override?'Allowed':'Excluded',actions=box('row');
+     for(const [text,value] of [['Allow',true],['Exclude',false],['Reset',null]]){
+      const b=btn(text,async()=>{if(value===true&&p.ambiguous&&!await ask({title:'Verify this PIN?',text:'The directory has conflicting state mappings. Allow only after checking the correct state and carrier coverage.'}))return;
+       b.disabled=true;try{await api('admin/delivery-pin',{state:stateName,pin:p.pin,allowed:value});await loadPins();await draw()}catch(err){toast(err.message)}finally{b.disabled=false}
+      },'btn');b.disabled=data.mode==='off'||(value===null?p.override===null:p.override===value);actions.append(b);
+     }
+     return [p.pin+(p.ambiguous?' · Verify':''),p.available?'Available':'Unavailable',rule,actions];
+    });
+    content.append(table(['PIN','Delivery','Rule',''],rows,'No matching PINs.'));info.textContent=data.total?String(page*100+1)+'–'+Math.min(data.total,(page+1)*100)+' of '+data.total:'0 results';prev.disabled=page===0;next.disabled=(page+1)*100>=data.total;
+   }catch(err){if(n===revision)content.replaceChildren(el('p',err.message,'notice'))}
+  }
+  let timer;searchInput.oninput=()=>{clearTimeout(timer);page=0;timer=setTimeout(loadPins,180)};loadPins();
+ }
+ draw();
+}
+function returnsPage(){
+ const panel=card('Returns & exchanges',el('p','Seven days from delivery for ordinary requests. Review exceptions and legacy deliveries individually. Bank refunds are simulation-only in the test environment; no money is transferred.','muted')),body=el('div');panel.append(body);root.append(panel);
+ api('admin/returns').then(data=>{
+  if(!panel.isConnected)return;
+  body.replaceChildren(table(['Order','Customer','Request','Status',''],data.rows.map(r=>[r.order_id.slice(0,8),r.email,r.kind+' × '+r.qty,badge(r.status.replaceAll('_',' ')),btn('Review',()=>review(r,data.testMode),'btn')]),'No return or exchange requests.'));
+ }).catch(err=>{if(panel.isConnected)body.replaceChildren(el('p',err.message,'notice'))});
+ function review(r,testMode){
+  const [label,response]=area('Customer-facing update',r.response||'',3);response.maxLength=1000;
+  const actions=box('row'),transitions={pending:[['Approve','approved'],['Reject','rejected']],approved:[['Mark item received','received']],received:r.kind==='exchange'?[['Mark exchange complete','exchanged']]:testMode&&r.demo_bank&&r.payment_status==='collected'?[['Simulate bank refund','refunded_test']]:[]};
+  for(const [text,status] of transitions[r.status]||[]){const b=btn(text,async()=>{
+   if(!await ask({title:text+'?',text:status==='refunded_test'?'This records only a test result. No funds are transferred.':'Confirm the actual request status. Stock and payments are not automatically changed.'}))return;
+   if(await act(b,()=>api('admin/return-status',{id:r.id,status,response:response.value}),'Request updated'))ed.close();
+  },'btn');actions.append(b)}
+  const order=state.orders.find(o=>o.id===r.order_id),item=order?.items?.[r.line_index];
+  drawer('Return / exchange',el('p',r.email+' · Order '+r.order_id),el('p',(r.item_name||item?.name||'Order line '+(r.line_index+1))+(r.item_size?' · '+r.item_size:'')+' · Qty '+r.qty),el('p','Reason: '+r.reason.replaceAll('_',' ')+' · '+r.eligibility.replaceAll('_',' ')),el('p',r.note||'No description supplied.'),el('p','Item value '+money(r.item_value,r.currency)+' · '+r.status.replaceAll('_',' ')),r.replacement_size?el('p','Requested size: '+r.replacement_size):null,r.kind==='return'?el('p',r.demo_bank?'Fictional test bank details submitted.':'No test bank details submitted.'):null,label,actions);
+ }
+}
 function privacyInbox(){
  const panel=card('Privacy requests',el('p','Review customer requests here. Sending a response records your reply; it does not automatically change or delete account or order records.','muted'));
  const body=el('div');panel.append(body);body.append(el('p','Loading requests…','muted'));
@@ -515,7 +576,7 @@ function support(){
   root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. Signed-in customers can submit privacy requests; other support uses your configured contact details.'),
     settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']],'New customer accounts require a published privacy policy. Checkout also requires shipping, returns and terms. Enter the actual reviewed store policies; do not use placeholder text.'),privacyInbox());
 }
-const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,aiStudio:()=>renderAIStudio(),campaign:campaignStudio,branding,support};
+const PAGES={dashboard,analytics,orders,delivery,returns:returnsPage,customers,payments,products,collections,inventory,aiStudio:()=>renderAIStudio(),campaign:campaignStudio,branding,support};
 
 $('#collapse').onclick=()=>remember('ff-admin-mini',document.body.classList.toggle('mini')?'1':'0');
 $('#menu').onclick=()=>document.body.classList.add('menu-open');
