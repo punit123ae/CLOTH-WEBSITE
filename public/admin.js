@@ -40,6 +40,18 @@ function skeleton(){root.replaceChildren(box('kpis',...Array.from({length:4},()=
 async function enter(){document.body.classList.remove('signed-out');skeleton();await load();const h=location.hash.slice(1);if(TITLES[h])page=h;render()}
 function go(k){page=k;history.replaceState(null,'','#'+k);document.body.classList.remove('menu-open');render();scrollTo(0,0)}
 function nav(){const n=$('#adminNav');n.replaceChildren();for(const [group,items] of NAV){n.append(el('p',group));for(const [k,v] of Object.entries(items)){const b=btn('',()=>go(k),k===page?'active':'');b.title=v;b.append(icon(k),el('span',v));if(k===page)b.setAttribute('aria-current','page');const open=k==='orders'?state.orders.filter(o=>o.status==='placed').length:0;if(open)b.append(el('em',open));n.append(b)}}$('#logout').hidden=$('#reload').hidden=false}
+// Refresh idle activity only from real user interaction, never the queue poll.
+let lastAdminActivity=0;
+async function recordAdminActivity(event){
+ if(!event.isTrusted||session.role!=='admin'||Date.now()-lastAdminActivity<60000)return;
+ lastAdminActivity=Date.now();const csrf=session.csrf;
+ try{const current=await api('admin/activity',{});if(current.role==='admin'&&session.csrf===csrf)session=current}
+ catch(err){if(session.csrf===csrf&&/session expired|sign in first|administrator access required/i.test(err.message)){
+   // Reload fetches a fresh anonymous session for sign-in and clears the old data.
+   location.reload();
+ }}
+}
+for(const event of ['pointerdown','keydown','input'])document.addEventListener(event,recordAdminActivity,{passive:true});
 function signedOut(title){document.body.classList.add('signed-out');root.replaceChildren();$('#adminTitle').textContent=title;$('#adminNav').replaceChildren();$('#logout').hidden=$('#reload').hidden=true;if(ed.open)ed.close()}
 function signIn(){signedOut('Admin sign in');const x=card('Store access',el('p','Sign in with the store owner account.','muted'),loginForm(false,async()=>{if(session.role!=='admin'){session=await api('logout',{});throw Error('This account is not an administrator.')}await enter()}));x.classList.add('login');root.append(x);api('setup-status').then(r=>{if(r.available)x.append(btn('Create first administrator',setupForm,'btn'))}).catch(e=>toast(e.message))}
 function setupForm(){signedOut('Create store owner');const f=el('form',undefined,'form'),[a,t]=field('Deployment setup token','password'),[b,e]=field('Owner email','email'),[c,p]=field('New password (12+ characters)','password'),submit=el('button','Create owner account','btn solid');submit.type='submit';for(const i of [t,e,p])i.required=true;p.minLength=12;f.append(a,b,c,submit);f.onsubmit=async ev=>{ev.preventDefault();submit.disabled=true;try{session=await api('setup',{token:t.value,email:e.value,password:p.value});await enter()}catch(err){toast(err.message)}finally{submit.disabled=false}};const x=card('One-time setup',el('p','Use the secret configured in Cloudflare. This screen is disabled after the first owner is created.','muted'),f,btn('Back to sign in',signIn,'link'));x.classList.add('login');root.append(x)}
@@ -484,7 +496,7 @@ function campaignStudio(){
 }
 function support(){
   root.append(settingsForm('Customer support',[['contact','Contact line shown in the footer'],['support_email','Support email','email'],['support_phone','Support phone'],['support_hours','Support hours'],['faq','FAQ','area']],'These details appear on the storefront. The store has no ticket inbox, so customers contact you directly.'),
-    settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']]));
+    settingsForm('Policies',[['shipping','Shipping','area'],['returns','Returns','area'],['privacy','Privacy','area'],['terms','Terms','area']],'New customer accounts require a published privacy policy. Checkout also requires shipping, returns and terms. Enter the actual reviewed store policies; do not use placeholder text.'));
 }
 const PAGES={dashboard,analytics,orders,customers,payments,products,collections,inventory,aiStudio:()=>renderAIStudio(),campaign:campaignStudio,branding,support};
 

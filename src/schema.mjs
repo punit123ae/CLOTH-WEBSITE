@@ -48,6 +48,9 @@ export const UPDATES={
   stage TEXT NOT NULL DEFAULT 'queued' CHECK(stage IN ('queued','preparing','rendering','complete','failed'))
 )`,
 `CREATE INDEX IF NOT EXISTS studio_job_stage ON studio_job_details(stage)`
+],
+'0011_admin_session_activity':[
+`CREATE TABLE IF NOT EXISTS admin_session_activity (token TEXT PRIMARY KEY REFERENCES sessions(token) ON DELETE CASCADE,last_seen INTEGER NOT NULL)`
 ]
 };
-export const REQUIRED=['product_meta','campaign_content','scene_content','scene_media','studio_models','studio_products','studio_job_details'];
+export const REQUIRED=['product_meta','campaign_content','scene_content','scene_media','studio_models','studio_products','studio_job_details','admin_session_activity'];

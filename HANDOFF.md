@@ -158,3 +158,13 @@ Temporary screenshots were reviewed and deleted. No browser server is left runni
 Fallback increment if real assets are unavailable: Lookbook interaction polish (crossfade between looks, keyboard hotspot behavior, mobile caption spacing) — scoped to `lookbook-v5.*` and `experience.css`.
 
 Do not commit, push, deploy or run `npm run db:remote` without explicit approval.
+
+## 2026-12-16 — security/privacy increment 1
+
+Based on `0d8e78e` (latest admin layer). Preserves the storefront, rooms, product window, admin layouts and AI Studio generation pipeline.
+
+- New additive migration `0011_admin_session_activity.sql`: 15-minute server-side idle expiry for owner sessions, four-hour absolute expiry unchanged. Real admin interaction/authorized POSTs renew the idle timestamp; polling and read-only asset requests do not. Old admin sessions are invalidated when 0011 is applied. Re-sign in. Existing schema without 0011 retains the old absolute timeout; the admin upgrade button supports the migration, but apply the migration before a future Worker deployment to enforce the new control from launch. No production migration/deployment performed.
+- Generic media is owner-only until linked by an active product/gallery/branding or published campaign. Removed or archived-only links stop permitting guest GET/HEAD. Existing shared/cached copies cannot be revoked; current responses use no-store even for published uploads. Existing uploaded bytes and database records are preserved.
+- New customer accounts need nonblank privacy text; checkout additionally requires nonblank terms, shipping and returns. The information is shown at collection and the bag displays the configured shipping/total. Existing sign-in and order history remain available. **Owner must populate truthful reviewed text via Legal & support before opening registration or ordering.** There is no automatic legal-policy generation, no marketing opt-in or claimed legal certification.
+- Before: 45 local tests pass. After: 50 tests pass; syntax checked. Browser check attempted, Chromium executable missing; browser UI, device and live deployment still not verified. No dependency or binding changes. No paid services.
+- Next: admin MFA with owner enrollment/recovery plan, benchmark versioned password hashing on Worker, bounded image validation, customer data access/correction/deletion/retention, age policy, optional consent only where applicable, local licensed campaign assets, full dependency/history scan and isolated staging verification. See compliance report update.

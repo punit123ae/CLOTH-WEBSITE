@@ -317,3 +317,19 @@ Legal entity and establishment; enabled/targeted countries; turnover and size ex
 ---
 
 **No application files were changed.** This report is the review artifact; implementation requires owner approval after triage.
+
+## Remediation update — 16 December 2026 (phase 1)
+
+Baseline: main `0d8e78ecbefb32ee58a56d92cba684539b02a57f`. The historical audit above is retained as dated evidence, not a description of the new code. This update covers the implementation below; it is not a new legal opinion or full audit.
+
+| Finding | Phase 1 result | Remaining work |
+|---|---|---|
+| Lock 3 — admin session security | **Partially remediated.** Additive migration 0011 and admin upgrade path create session activity metadata; enforced 15-minute idle limit and existing four-hour absolute cap. Authenticated, same-origin CSRF-protected admin activity/POSTs renew idle time; background read polling does not. Logout deletes activity with the session. | MFA, recovery, revoke-all-sessions, deployed migration/runtime, sensitive action reauthentication and browser screen-lock verification remain open. Older schema continues legacy absolute timeout until 0011 is installed. Existing admin sessions require a new login after 0011. |
+| Lock 9 / 15 — generic draft media | **Authorization remediated in tested source.** Generic uploads are visible to the owner or when referenced exactly by active catalogue media (including galleries and rack source), public branding, or published custom campaign. Both GET and HEAD are checked. No-store prevents new cached copies from bypassing later visibility changes. | Previously public/cached/copied media cannot be recalled. Dedicated decode/re-encode, pixel/resource limits, video validation and retention remain open. Review performance with real catalogue size, KV and D1. |
+| Privacy collection notice | **Infrastructure partially remediated.** Storefront sign-in/registration and delivery form surface actual configured privacy text; checkout also surfaces shipping, returns and terms. New registration and COD checkout fail closed when their required policy settings are blank. Existing customer login and history remain accessible. | Owner must supply accurate reviewed policy text in Admin > Legal & support; nonempty text does not establish legal adequacy. Merchant facts, rights/grievance, deletion/retention, age eligibility and guest checkout remain open. |
+| Dark patterns: drip pricing | **Partially remediated.** Bag displays configured shipping and total before checkout. | Verify actual shipping, taxes and consumer disclosures for supported markets. |
+| Browser tracking/consent | **Unchanged.** No fabricated consent records or blanket banner added. | Inventory actual deployed network/storage; resolve remote photo assets and any optional tracker/consent and withdrawal requirements before enabling optional technologies. |
+
+Verification: baseline 45/45 and updated 50/50 local Node tests with disposable SQLite/KV mocks and synthetic policy/account/order fixtures. New tests cover admin expiry, CSRF/origin, absolute expiry, migration and logout, media publication boundaries, and policy gates. Source downloaded from the pinned GitHub revision; no production data or configuration accessed. Browser launch attempted but the installed Chromium wrapper lacked its executable; visual/mobile/Safari verification is **not performed**. No fresh dependency audit, full secret-history scan, active penetration test, Cloudflare runtime test or deployment was performed. See `HANDOFF.md` for required release steps.
+
+Implementation guidance: [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html), [OWASP Authorization](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html), [Cloudflare D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/).

@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS admin_session_activity (token TEXT PRIMARY KEY REFERENCES sessions(token) ON DELETE CASCADE,last_seen INTEGER NOT NULL);

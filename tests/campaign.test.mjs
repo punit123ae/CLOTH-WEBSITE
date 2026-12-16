@@ -67,16 +67,18 @@ test('campaign video uploads are authenticated, MIME-sniffed, bounded, and retai
  assert.equal((await admin('admin/upload',{data:Buffer.from('<svg>nope</svg>').toString('base64')})).status,400);
  const upload=await admin('admin/upload',{data});assert.equal(upload.status,200);
  const videoPath=upload.out.image;
- const response=await worker.fetch(new Request('https://store.test'+videoPath),env);
- assert.equal(response.headers.get('content-type'),'video/mp4');
- assert.deepEqual(Buffer.from(await response.arrayBuffer()),mp4);
+ assert.equal((await worker.fetch(new Request('https://store.test'+videoPath),env)).status,404);
  const png=(await admin('admin/upload',{data:transparentPng})).out.image;
  const campaign=content(png,videoPath);
  assert.equal((await admin('admin/campaign',{action:'draft',campaign})).status,200);
  assert.equal((await admin('admin/media-cleanup',{})).out.removed,0);
  await admin('admin/campaign',{action:'publish',campaign});
  assert.equal((await guest('store')).out.campaign.hero.video,videoPath);
+ const response=await worker.fetch(new Request('https://store.test'+videoPath),env);
+ assert.equal(response.headers.get('content-type'),'video/mp4');
+ assert.deepEqual(Buffer.from(await response.arrayBuffer()),mp4);
  await admin('admin/campaign',{action:'reset'});
+ assert.equal((await worker.fetch(new Request('https://store.test'+videoPath),env)).status,404);
  assert.equal((await admin('admin/media-cleanup',{})).out.removed,2);
 });
 
