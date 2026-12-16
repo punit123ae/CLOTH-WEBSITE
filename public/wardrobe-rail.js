@@ -54,7 +54,7 @@
       let moving = false;
       const mobile = phone.matches;
       const near = items.map((_, i) => Math.max(0, 1 - Math.abs(i - pos)));
-      const total = items.length + 1.65 * near.reduce((sum, n) => sum + n, 0);
+      const total = 1.35 * items.length + 1.25 * near.reduce((sum, n) => sum + n, 0);
       let edge = 0;
       items.forEach((item, i) => {
         const d = i - pos, far = Math.abs(d), side = clamp(d, -1, 1), close = near[i];
@@ -62,17 +62,17 @@
         if (mobile) {
           w = width * (.13 + .41 * close);
           centre = width / 2 + Math.sign(d) * width * (Math.min(far, 1) * .39 + Math.max(0, far - 1) * .12);
-          turn = -side * 54;
+          turn = -side * 38;
           scale = 1 - .24 * Math.min(far, 1) - .03 * Math.max(0, far - 1);
           depth = -90 * Math.min(far, 3);
           light = 1 - .2 * Math.min(far, 1);
           opacity = clamp(2.6 - far, 0, 1);
         } else {
-          w = (1 + 1.65 * close) / total * width;
+          w = (1.35 + 1.25 * close) / total * width;
           centre = edge + w / 2;
           edge += w;
-          turn = -5 - 72 * Math.min(far, 1);
-          scale = .97 + .05 * close;
+          turn = -side * 32;
+          scale = .9 + .12 * close;
           depth = 46 * close - 12 * Math.min(far, 4);
           light = 1 - .17 * Math.min(far, 1) - .025 * Math.min(far, 4);
         }
@@ -94,6 +94,8 @@
         style.pointerEvents = opacity < .15 ? 'none' : '';
         style.setProperty('--near', close.toFixed(3));
         style.setProperty('--light', light.toFixed(3));
+        item.cloth.style.transform = `rotateZ(${clamp(item.angle * -.38 + item.spin * .05, -6, 6).toFixed(2)}deg) skewX(${clamp(item.spin * .035, -5, 5).toFixed(2)}deg) scaleY(${(1 + Math.min(.025, Math.abs(item.spin) * .0012)).toFixed(4)})`;
+        item.cloth.style.setProperty('--sheen', (50 - turn * 1.1 + item.angle * 3).toFixed(1) + '%');
         item.plane.style.transform = `translateX(-50%) perspective(1350px) translateZ(${depth}px) rotateZ(${item.angle.toFixed(2)}deg) rotateY(${turn.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
       });
       return moving;
@@ -150,6 +152,7 @@
       const cloth = document.createElement('span');
       cloth.className = 'garment-cloth';
       const image = Object.assign(document.createElement('img'), {src: piece.image, alt: '', draggable: false});
+      cloth.style.setProperty('--garment', 'url("' + String(piece.image).replace(/["\\]/g, '') + '")');
       cloth.append(image);
       plane.prepend(cast);
       plane.append(cloth);

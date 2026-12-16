@@ -43,6 +43,7 @@ const rail=FormFourRail.create({
   rack:byId('rack'),track:byId('hang-points'),pieces:rackOrder.map(i=>shirts[i]),signal,
   onSelect(shirt){
     rackSection.style.setProperty('--tone',toneOf(shirt));
+    rackSection.dataset.worn=shirt.worn||'';rackSection.dataset.wornName=shirt.name;
     byId('rack-name').textContent=shirt.name;
     const number=shirts.indexOf(shirt)+1;
     byId('rack-number').textContent=String(number).padStart(2,'0');

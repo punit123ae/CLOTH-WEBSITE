@@ -1,6 +1,13 @@
 # FORM FOUR — session handoff
 
-## Latest: Wardrobe and Fitting Room art direction (2026-12-15)
+## Latest: One shared product view and fuller hanging garments (2026-12-16)
+
+- `public/product-view.js` / `product-view.css` is now the only product view (homepage, Wardrobe, Fitting Room): swatches, sizes, quantity, loupe zoom, shop/arrow-key navigation through the filtered list (homepage passes `{list}`; elsewhere none). The copy in `shop-v5.js` / `shop-v5.css` and the `.qv` styles were removed. `window.FormFourProductView.show(p,{list})` is the entry point; `window.detail` still works.
+- Wardrobe rail: garments are wider with a gentler turn (about 32deg instead of 77deg, no edge-on slivers), cloth lags the hanger with a second pendulum and slight skew, and a lighting sheen and fold shading are masked to the garment's own outline (`--garment` mask). New "See it worn" button (`wardrobe-worn.js`): an iris opens from the hanger into the piece's approved studio photograph; the button hides if that photograph fails to load. Escape or the close button returns focus to the trigger.
+- Verified: `npm test`, headless Chromium at 1440px, 390px and reduced motion; real Fitting Room flow (Inspect look, expand piece, Product details opens the shared view); homepage arrow-key navigation. In the fixture the phone "worn" image is a broken test file, so on mobile the button correctly hides; the open-and-close flow was exercised on desktop and reduced motion. Pexels blocked; no real phone or Safari.
+- Not deployed; no database changes.
+
+## Wardrobe and Fitting Room art direction (2026-12-15)
 
 - New `public/scenes-art.css` (both pages) and `public/product-view.js` (replaces `window.detail` on both pages; same layout as the homepage view: colour swatches, size chips, quantity, buy bar, Shipping/Returns/Privacy from store settings). Added loupe zoom: hover follows the pointer on desktop, tap or the Zoom button on touch and keyboard; the sheet is a bottom sheet on phones. Homepage keeps its own copy in `shop-v5.js` (not yet shared; consider merging).
 - Wardrobe: ink masthead, bone paper, outlined italic index numeral, light cone and floor glow tinted by the selected garment, ink fittings chapter with a tone disc that drifts with the pointer, arched product plates. Fitting Room: outlined italic look numeral, pointer-steered light cone, tone-tinted side panel. Existing rail swing, lineup transitions, swipe gestures and bag flows untouched.
