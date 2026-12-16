@@ -1,6 +1,18 @@
 # FORM FOUR — session handoff
 
-## Latest: One shared product view and fuller hanging garments (2026-12-16)
+## Latest: Admin working-day layer (2026-12-16)
+
+- New `public/admin-v8.js` / `admin-v8.css` (loaded last in `admin.html`) wrap the existing admin functions; no Worker, database or endpoint changes, and `admin.js` only changed to stop a stray literal "null" appearing in the product form.
+- Dashboard: "Needs your attention" from live data only (orders waiting to be processed, delivered orders without cash recorded, low stock, live products without photos, AI Studio results awaiting approval or failed). Each row opens the right filtered page. Empty state says nothing needs attention.
+- Orders: status chips with live counts (also filter the existing table); order drawer shows a progress strip.
+- Product editor: sticky live storefront preview (arched shop plate and rack thumbnail) that follows name, price, colour, collection, visibility and the main / cutout images in the draft.
+- AI Studio: queue board with live counts (waiting, processing, ready for approval, failed), per-job stage and elapsed time, refresh every 8 seconds while a job is active; "Open" selects that product in the existing form. Existing upload, queue, approve and restore controls are unchanged.
+- Accessibility and states: skip link, labelled main, focus moves to the page heading on navigation, `aria-busy` while loading, load failure shows an alert card with Try again, 40-44px targets on phones.
+- Mobile: bottom tab bar (Home, Orders, Products, Studio, Menu) with live order badge.
+- Verified: `npm test` (45), headless Chromium at 1440px and 390px against the scene-fixture preview (owner created with the test token): navigation focus, order chips, product edit and save (changed name persisted), live preview update, AI Studio queue board (runner not configured in the fixture, so only the empty state was seen), simulated API failure and retry. The order progress strip was exercised by calling `orderDrawer()` with a hand-made order object because the fixture has no orders. Queue rows with real jobs, and the local runner, were not exercised. No screenshot review of Campaign Studio. Not deployed; no production data touched.
+- Not done: Campaign Studio, Collections, Inventory and Payments pages keep their existing layouts.
+
+## One shared product view and fuller hanging garments (2026-12-16)
 
 - `public/product-view.js` / `product-view.css` is now the only product view (homepage, Wardrobe, Fitting Room): swatches, sizes, quantity, loupe zoom, shop/arrow-key navigation through the filtered list (homepage passes `{list}`; elsewhere none). The copy in `shop-v5.js` / `shop-v5.css` and the `.qv` styles were removed. `window.FormFourProductView.show(p,{list})` is the entry point; `window.detail` still works.
 - Wardrobe rail: garments are wider with a gentler turn (about 32deg instead of 77deg, no edge-on slivers), cloth lags the hanger with a second pendulum and slight skew, and a lighting sheen and fold shading are masked to the garment's own outline (`--garment` mask). New "See it worn" button (`wardrobe-worn.js`): an iris opens from the hanger into the piece's approved studio photograph; the button hides if that photograph fails to load. Escape or the close button returns focus to the trigger.

@@ -237,7 +237,7 @@ function productDrawer(p,copy){
   const save=el('button','Save product','btn solid');save.type='submit';
   const footer=box('row sticky',save);
   if(p){const hide=btn(p.active?'Hide':'Restore',async()=>{if(await toggle(p,hide))ed.close()},'btn');footer.append(btn('Duplicate',()=>duplicate(p),'btn'),hide,btn('Delete',async()=>{if(await remove(p))ed.close()},'btn red'))}
-  f.append(
+  f.append(...[
     part('Details',ln,box('two',lc,lp),box('two',lk,lco),ld,la),
     useStudio?part('AI Studio',el('p','Optional. Select both fields, save the product, then queue it from AI Studio.','muted'),box('two',modelLabel,categoryLabel)):null,
     part('Sizes and stock',sizes,btn('+ Add size',()=>{if(sizes.children.length<12){sizes.append(sizeRow());changed()}},'link')),
@@ -245,7 +245,7 @@ function productDrawer(p,copy){
     part('Rack garment cutout (optional)',el('p','Use a manually prepared transparent garment image. Your original product photo stays unchanged. Busy backgrounds are not removed automatically.','muted'),rackCutout),
     state.extras?part('Gallery (up to 8)',gallery,picker('Add more photos',true,async file=>{if(draft.images.length>=8)return toast('Gallery is full.');const x=await openImageStudio(file,{title:'Gallery photo'});if(x){draft.images.push(x);images()}})):null,
     state.extras?part('Lookbook hotspots',el('p','Shown when this product is in '+name('lookbook')+'.','muted'),spots):null,
-    footer);
+    footer].filter(Boolean));
   f.addEventListener('input',changed);
   kind.onchange=colour.onchange=()=>spots.redraw();
   f.onsubmit=async e=>{
