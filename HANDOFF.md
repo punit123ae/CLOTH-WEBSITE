@@ -210,3 +210,31 @@ Based on `f44e46e`. The owner requested state/UT-wide delivery with optional PIN
 - Independently reviewed the cumulative Claude ZIP against the delivery/returns baseline `36ecf11`. Fixed the outstanding customer data-export gap: password-confirmed exports include only the customer's own shipment events, courier references and itemised order charges, with bounded export sizes and assisted-export fallback. Also reject tracking links containing embedded credentials; show the current tracking stage even for orders with limited historical events.
 - Shipping migration `0015` replaces the historical flat-fee trigger; the complete upgrade requires `0016` for atomic shipping revision checks. Pricing and shipping-rule writes fail closed in the intermediate schema. New tests cover the upgrade with existing orders, cross-account export isolation and concurrent flat-fee changes. Apply both migrations to a disposable local database first. Production migration/deployment requires separate approval.
 - Independent local SQLite regression suite: **72 passed, 0 failed**; JS syntax checked. Claude reported desktop/mobile browser smoke tests on the supplied ZIP, but the integration environment has no Playwright Chromium executable, so browser tests could not be independently rerun after the final changes. Real D1, real devices, invoice print layout and return/exchange UI remain unverified. Tracking is manually recorded, not courier-synchronised; returned is a timeline milestone, with underlying fulfilment status retained for existing refund and return workflows. Printable order summaries are not tax invoices. No actual refunds, payments, courier requests, production changes or paid services.
+
+## Readability, tracking UI, guest checkout, notifications (post-06d6fca)
+
+Local only. Not committed, not deployed, no production data touched. 78 automated tests pass (72 existing + 6 new in `tests/notifications-guest.test.mjs`).
+
+**Added / changed**
+- `public/readable.css` (new): dialog-scoped AA colour tokens. The dark campaign theme sets a pale `--muted` (#b8aa9a) that made modal text ~1.8:1 on paper; outline/plain buttons were ivory on paper (~1.1:1). Fixed with `#modal`-scoped colours, 16px inputs, AA placeholders, visible focus rings.
+- `public/ecommerce.css` (new, also loaded by admin): availability states (✓/✕ plus colour, not colour alone), ledger-style charge breakdown, status badges, window banners, tracking timeline, notification list.
+- Checkout: charges shown as a ledger (Items, Delivery, Cash on delivery charge, Estimated delivery, Total) with an availability banner; returns form states the seven-day window and shows errors inline (`role=alert`); order history has loading, empty and retry states.
+- Tracking (`public/tracking.js` rewritten): horizontal/vertical timeline for order, return pickup and replacement legs, timestamps, courier + link, `aria-current`, screen-reader state text. `GET /api/tracking` now also returns `legs` with only the applicable next steps.
+- Admin tracking editor: per-leg "Mark <next step>" buttons (cancel asks for confirmation), courier fields hidden once a leg is finished. The old duplicate "Mark processing/shipped" buttons were removed from the order drawer (they could skip "packed"). The legacy `admin/order` endpoint is unchanged.
+- Order summary (`src/tracking.mjs`): A4 print stylesheet, repeating table header, rows and totals never split across pages, merchant block, courier details, Items/Delivery/COD/Total. No discount row (the store has no discounts) and no tax fields; it says it is not a tax invoice.
+- Guest checkout: `POST guest/start` creates a customer session with a placeholder `guest-<hex>@guest.invalid` account (no real email stored, rate limited, needs published privacy policy, refused for signed-in users). `POST guest/claim` converts it to a real account (email/password validated, existing emails refused with 409), keeping orders. Orders stay owner-only. Session and admin views show "Guest checkout". `scheduled` deletes guest users with no orders and expired sessions.
+- Notifications: migration `0017_notifications.sql` (additive). SQL triggers create notifications only from real `order_events`, `shipments`, `return_requests` rows; nothing is back-filled. `GET notifications` and `POST notifications/read` (owner only, validated ids/all). Account button shows an unread count; Account > Notifications lists and marks read. Retention 180 days. No external messages.
+- `tests/ui-audit.mjs`, `tests/ui-audit-walk.mjs`: local browser audit harness (contrast, overflow, console/network errors). Not part of `npm test`.
+
+**Verified in a browser (local Chromium, synthetic data)** at 1440, 820, 390 and 844x390 landscape: bag, checkout (available and unavailable PIN), order placed, order history through all tracking stages, return form, approved return, notifications, guest choice and guest checkout, admin home/orders/order drawer/payments/products/AI Studio. No horizontal overflow, no console errors; only expected 400s for the unavailable-PIN quote. Contrast scan: 0 failing text nodes on all these screens except the bag modal at 820/844 widths, where the scanner reads the dialog at opacity 0 during its opening animation; the screenshot and computed colours (#1d1713 on #eee5da, about 14:1) are fine. A4 print: a 22-line order exported to a 3-page A4 PDF with repeated headers and unsplit totals.
+
+**Not verified**
+- Real phones, Safari/Firefox, screen readers (labels/roles added, not tested with AT), real Cloudflare D1, reduced-motion screenshots of the new screens (the pulse is gated by `prefers-reduced-motion`).
+- Homepage hero text contrast on image/gradient backgrounds (scanner skips gradients); not reviewed this pass.
+- Wardrobe and Fitting Room dialogs share the modal so get the same fixes, but their pages were not re-walked.
+- Tracking steps for return pickup in admin were tested through the API tests, not clicked in a browser.
+
+**Remaining limitations**
+- Guest orders are reachable only while the browser session lasts unless the guest creates an account; there is no emailed order lookup by design.
+- Apply `0017_notifications.sql` before deploying; the endpoints return an empty list without it.
+- No discount codes exist, so summaries have no discount line.

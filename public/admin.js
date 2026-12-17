@@ -130,7 +130,6 @@ function orders(){
 function orderDrawer(o){
   const actions=box('row');
   if(o.status==='delivered'&&o.payment_status==='unpaid')actions.append(collectButton(o,()=>ed.close()));
-  for(const status of FLOW[o.status]){const b=btn('Mark '+status,async()=>{if(!await ask({title:'Mark order '+status+'?',text:status==='cancelled'?'Stock returns to inventory. This cannot be undone.':'Order statuses only move forward.',danger:status==='cancelled'}))return;if(await act(b,()=>api('admin/order',{id:o.id,status}),'Order updated'))ed.close()},'btn'+(status==='cancelled'?' red':' solid'));actions.append(b)}
   drawer('Order #'+o.id.slice(0,8),
     box('row',badge(o.status),badge(o.payment_status)),el('p',o.email+' · '+day(o.created),'muted'),
     table(['Item','Size','Qty','Amount'],o.items.map(i=>[i.name,i.size,i.qty,money(i.price*i.qty,o.currency)])),
@@ -177,13 +176,27 @@ function simpleForm(names,label,submit){
   return {f,inputs};
 }
 function trackingForm(o){
-  const wrap=el('div');
+  const wrap=el('div',undefined,'trk-admin');wrap.append(el('h3','Tracking'),el('p','Loading tracking…','muted'));
+  const names={order:'Order',pickup:'Return pickup',replacement:'Replacement shipment'},words=s=>s.replace(/_/g,' ');
   api('tracking?order='+o.id).then(t=>{
-    const targets=[['order|','Order ('+t.stage.replace(/_/g,' ')+')'],...t.requests.flatMap(r=>[['pickup|'+r.id,'Return pickup '+r.id.slice(0,6)],...(r.kind==='exchange'?[['replacement|'+r.id,'Replacement '+r.id.slice(0,6)]]:[])])];
-    const stages=[['','Keep current status'],...['confirmed','packed','shipped','out_for_delivery','delivered','cancelled','returned','scheduled','picked_up'].map(s=>[s,s.replace(/_/g,' ')])];
-    const {f}=simpleForm([['target','Shipment',targets],['stage','New status',stages],['courier','Courier name'],['number','Tracking number'],['url','Tracking link (https)']],'Update tracking',async v=>{const [leg,ref]=v.target.split('|');await api('admin/tracking',{...v,order:o.id,leg,ref});ed.close()});
-    wrap.append(el('h3','Tracking'),f);
-  }).catch(err=>wrap.append(el('p',err.message,'muted')));
+    wrap.replaceChildren(el('h3','Tracking'));
+    if(!t.legs?.length)return wrap.append(el('p','No tracking actions apply to this order.','muted'));
+    for(const L of t.legs){
+      const s=t.shipments.find(x=>x.leg===L.leg&&x.ref===L.ref)||{},sec=el('section',undefined,'trk-leg-admin'),f=el('form',undefined,'form'),inputs={};
+      sec.append(el('h4',names[L.leg]+(L.ref?' · '+L.ref.slice(0,6):'')),el('p',L.stage?'Now: '+words(L.stage):'Not started','muted'));
+      const acts=box('row');
+      if(!L.next.length)acts.append(el('p','No further steps. This leg is complete.','muted'));
+      for(const next of L.next){const danger=next==='cancelled',b=btn((danger?'Cancel order':'Mark '+words(next)),async()=>{if(!await ask({title:(danger?'Cancel this order':'Move to '+words(next))+'?',text:danger?'Stock returns to inventory. This cannot be undone.':'Steps only move forward and the customer is told in their notifications.',danger}))return;if(await act(b,()=>api('admin/tracking',{order:o.id,leg:L.leg,ref:L.ref,stage:next,courier:s.courier||'',number:s.number||'',url:s.url||''}),'Tracking updated'))ed.close()},'btn'+(danger?' red':' solid'));b.type='button';acts.append(b)}
+      sec.append(acts);
+      if(!['delivered','cancelled','returned'].includes(L.stage)){
+        for(const [k,text,ph] of [['courier','Courier name',''],['number','Tracking number',''],['url','Tracking link (https)','https://']]){const l=el('label',text),i=el('input');i.value=s[k]||'';i.placeholder=ph;i.maxLength=k==='url'?500:80;if(k==='url')i.type='url';l.append(i);f.append(l);inputs[k]=i}
+        const save=el('button','Update tracking','btn');save.type='submit';f.append(save);
+        f.onsubmit=e=>{e.preventDefault();act(save,async()=>{await api('admin/tracking',{order:o.id,leg:L.leg,ref:L.ref,stage:'',courier:inputs.courier.value.trim(),number:inputs.number.value.trim(),url:inputs.url.value.trim()})},'Saved')};
+        sec.append(f);
+      }
+      wrap.append(sec);
+    }
+  }).catch(err=>{wrap.replaceChildren(el('h3','Tracking'),el('p',err.message,'muted'))});
   return wrap;
 }
 function merchantCard(){

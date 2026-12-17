@@ -1,0 +1,17 @@
+/* FORM FOUR readability layer: WCAG 2.2 AA text colours for dialogs, forms and ecommerce states.
+   The dark campaign theme defines a pale --muted token for ink backgrounds; dialogs are paper, so they re-declare their own. */
+dialog#modal,#modal{--ink:#1d1713;--muted:#5a544b;--line:#cdc4b6;--paper:#faf8f4;color:#1d1713}
+#modal p,#modal small,#modal li,#modal summary,#modal label,#modal td,#modal th{color:#4a443c}
+#modal h1,#modal h2,#modal h3,#modal strong,#modal b{color:#1d1713}
+#modal small{font-size:13px;line-height:1.5}
+#modal .kicker{font-size:11px;color:#4d4943}
+#modal input,#modal select,#modal textarea{color:#1d1713;background:#fff;border:1px solid #6d655a;font-size:16px}
+#modal ::placeholder{color:#6b645a;opacity:1}
+#modal input:focus-visible,#modal select:focus-visible,#modal textarea:focus-visible,#modal button:focus-visible,#modal a:focus-visible,#modal summary:focus-visible{outline:3px solid #8a4b2d;outline-offset:2px}
+#modal button.outline,#modal button.plain,#modal .btn.outline{color:#1d1713;background:transparent;border:1px solid #1d1713;font-size:13px;letter-spacing:.06em;min-height:44px;padding:0 18px}
+#modal button.plain{border-color:transparent;text-decoration:underline;text-underline-offset:3px}
+#modal button.primary{background:#1d1713;color:#faf8f4;border:1px solid #1d1713;min-height:48px;font-size:13px;letter-spacing:.08em}
+#modal button:disabled{background:#d9d2c6;color:#5a544b;border-color:#b8afa1;cursor:not-allowed}
+#modal a{color:#7a3b1f;text-underline-offset:3px}
+#modal [role=status].ok,#modal .ok{color:#1d5a37}
+#modal [role=status].no,#modal .no,#modal .error{color:#8a1f1f}
