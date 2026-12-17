@@ -43,6 +43,6 @@ td b{display:block;font-weight:400;font-size:15px;overflow-wrap:anywhere}td span
 <header class="top"><div><h1 class="brand">${esc(m.name||'FORM FOUR')}</h1><p>${merchant}</p></div><div class="doc"><h2>Order summary</h2><strong>${esc(o.id)}</strong><p>Placed ${date(o.created)}</p></div></header>
 <section class="meta"><div><h3>Deliver to</h3><p>${to}</p></div><div><h3>Order</h3><p>Status: ${esc(String(o.status).replace(/_/g,' '))}<br>Payment: ${esc(pay)}</p></div><div><h3>Courier</h3><p>${track}</p></div></section>
 <table><thead><tr><th>No.</th><th>Item</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead><tbody>${items}</tbody></table>
-<dl class="sum">${line('Items',cash(subtotal))}${line('Delivery',c.delivery?cash(c.delivery):'Free')}${line('Cash on delivery charge',cash(c.cod))}${line('Total',cash(o.total),'t')}</dl>
+<dl class="sum">${line('Items',cash(subtotal))}${line('Delivery',c.delivery?cash(c.delivery):'Free')}${line('Cash on delivery charge',cash(c.cod))}${c.discount?line('Discount ('+String(c.code).replace(/[^A-Z0-9-]/g,'')+')','-'+cash(c.discount)):''}${line('Total',cash(o.total),'t')}</dl>
 <p class="note">This is an order summary for your records. It is not a tax invoice and does not show any tax registration details. Amounts are in ${esc(o.currency)}.</p></main></html>`;
 }

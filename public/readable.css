@@ -15,3 +15,4 @@ dialog#modal,#modal{--ink:#1d1713;--muted:#5a544b;--line:#cdc4b6;--paper:#faf8f4
 #modal a{color:#7a3b1f;text-underline-offset:3px}
 #modal [role=status].ok,#modal .ok{color:#1d5a37}
 #modal [role=status].no,#modal .no,#modal .error{color:#8a1f1f}
+.campaign-store header.site-nav>.wordmark{color:#f4eee5}

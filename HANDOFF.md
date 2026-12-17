@@ -238,3 +238,19 @@ Local only. Not committed, not deployed, no production data touched. 78 automate
 - Guest orders are reachable only while the browser session lasts unless the guest creates an account; there is no emailed order lookup by design.
 - Apply `0017_notifications.sql` before deploying; the endpoints return an empty list without it.
 - No discount codes exist, so summaries have no discount line.
+
+## Server wiring for accounts, discounts, inventory (2026-12-17)
+- Wired `account.mjs` / `discounts.mjs` into the Worker: account and guest-recovery routes, `checkout/quote`, discount at checkout, invoice discount line, discounted refund value, size guide/care, saved addresses in privacy export, out-of-stock exchange approval returns 409.
+- Test adapter applies 0018 and uses an in-memory mail outbox. One notification fixture gained L stock.
+- `npm test` passes (Node/SQLite only). No browser check, no deployment.
+- Pending: load `account.js` / `admin-discounts.js` in the HTML pages, coupon field in checkout, 0018 in `schema.mjs` (admin upgrade button) and `REQUIRED`, shopping/search, stock indicators, contrast review.
+- Apply migration 0018 (after 0017) before any deploy.
+
+## Storefront screens (2026-12-17)
+- Loaded `account.js` and `admin-discounts.js`; added profile, recovery, forgot-password entry points, coupon field and discount line, size filter, card sizes/low stock, fit/size guide/care editing, admin Discounts page, restock button. Fixed the dark header wordmark.
+- Local Chromium at 1280 and 390 px, synthetic data: admin creates a discount; guest applies it, orders and recovers the order with the code; registered customer saves a profile. No page errors.
+- Not browser-tested: address save/delete, verification and reset screens, restock button, product info editor, size filter. Full contrast review of hero, Wardrobe, Fitting Room and Hanging Room is still open. External stock photos could not load offline.
+
+### Migration 0018 upgrade
+- Back up D1, apply 0015–0017 first, then run `migrations/0018_accounts_discounts_inventory.sql` once with `wrangler d1 execute <DB> --remote --file=...`. It is not safe to re-run and is not in the admin "Apply database update" button.
+- Tested on a fresh in-memory SQLite database only, not real D1 or a populated copy. No real mail provider exists; verification and reset work only with the test outbox.

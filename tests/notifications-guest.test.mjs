@@ -9,7 +9,7 @@ async function store(){
  await admin('session');await admin('setup',{email:'owner@example.test',password,token:e.SETUP_TOKEN});
  for(const [c,n] of [[buyer,'a'],[other,'b']]){await c('session');await c('register',{email:n+'@example.test',password})}
  await admin('admin/settings',{checkout:'cod'});
- const p=await admin('admin/product',{name:'<b>Shirt</b>',collection:'rail',price:10000,color:'#123456',kind:'shirt',stock:{M:8},active:true,description:'Fixture',image:''});
+ const p=await admin('admin/product',{name:'<b>Shirt</b>',collection:'rail',price:10000,color:'#123456',kind:'shirt',stock:{M:8,L:2},active:true,description:'Fixture',image:''});
  const order={items:[{id:p.out.id,size:'M',qty:1}],request_id:'test-tracking-reference-01',expected_total:10000,currency:'INR',address:{name:'Fixture',line:'Synthetic',city:'Pune',state:'Maharashtra',postal:'411001',phone:'0000000000',country:'India'}};
  return {e,admin,buyer,other,order};
 }
