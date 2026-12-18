@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#211914">
+  <meta name="theme-color" content="#f9f8f5">
   <meta name="description" content="FORM FOUR — A considered wardrobe, made to be worn.">
   <title>FORM FOUR — A considered wardrobe</title>
   <link rel="stylesheet" href="/style.css">
@@ -14,13 +14,13 @@
   <link rel="stylesheet" href="/hanging-room.css">
   <link rel="stylesheet" href="/atelier.css">
   <link rel="stylesheet" href="/runway.css">
-  <link rel="stylesheet" href="/experience.css">
+
   <link rel="stylesheet" href="/campaign-experience.css">
   <link rel="stylesheet" href="/showroom.css">
   <link rel="stylesheet" href="/transitions.css">
   <link rel="stylesheet" href="/product-view.css">
   <link rel="stylesheet" href="/home.css">
-  <link rel="stylesheet" href="/art.css">
+
   <link rel="stylesheet" href="/opening.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script defer src="/shared.js"></script><script defer src="/tracking.js"></script>
@@ -34,41 +34,25 @@
   <script defer src="/cinema.js"></script>
     <script defer src="/hanging-room.js"></script>
   <script defer src="/runway.js"></script>
-  <script defer src="/experience.js"></script>
+
   <script defer src="/showroom.js"></script>
   <script defer src="/opening.js"></script>
   <script defer src="/home.js"></script>
-  <script defer src="/art.js"></script>
-<link rel="stylesheet" href="/ecommerce.css"><link rel="stylesheet" href="/readable.css"></head>
-<body class="store campaign-store">
+
+<link rel="stylesheet" href="/ecommerce.css"><link rel="stylesheet" href="/readable.css"><link rel="stylesheet" href="/retail.css"></head>
+<body class="store campaign-store retail-store">
   <header class="nav site-nav">
     <a class="wordmark" href="#home" data-brand data-logo>FORM FOUR</a>
-    <nav aria-label="Main navigation">
-      <a href="#shop" class="opening-nav-shop">Shop</a>
-      <a href="#showroom">Atelier</a>
-      <a href="#categories">Collections</a>
-      <a href="#runway">Archive</a>
-      <a href="#rail">Hanging Room</a>
-      <a href="/wardrobe">Wardrobe</a>
-      <a href="/fitting-room">Fitting Room</a>
-    </nav>
+    <nav aria-label="Main navigation"><a href="#shop" class="opening-nav-shop">Shop</a><a href="/wardrobe">Wardrobe</a></nav>
     <div class="nav-actions">
-      <button id="search" type="button" aria-label="Search the collection">Search</button>
-      <button id="account" type="button">Account</button>
-      <button id="wishlist" type="button">Saved <span id="savedCount">0</span></button>
-      <button id="bag" class="bag" type="button">Bag <span id="bagCount">0</span></button>
+      <button id="search" type="button" aria-label="Search the collection"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><span>Search</span></button>
+      <button id="account" type="button" aria-label="Account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.5"/><path d="M4.5 21v-2.5a7.5 7.5 0 0 1 15 0V21"/></svg><span>Account</span></button>
+      <button id="wishlist" type="button" aria-label="Saved pieces"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20 4.2 12.2A5 5 0 0 1 12 6a5 5 0 0 1 7.8 6.2Z"/></svg><span>Saved</span><b id="savedCount">0</b></button>
+      <button id="bag" class="bag" type="button" aria-label="Shopping bag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Bag</span><b id="bagCount">0</b></button>
     </div>
   </header>
   <main>
     <section class="hero campaign-hero chapter opening-hero" id="home" aria-labelledby="tagline">
-      <div class="campaign-backdrop opening-media" id="heroArt" aria-hidden="true">
-        <video id="openingAmbient" class="opening-ambient" data-src="/opening-assets/silk-gallery-loop.mp4" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture></video>
-        <picture class="campaign-picture" hidden>
-          <source id="campaignMobileSource" media="(max-width: 760px)">
-          <img id="campaignImage" alt="" fetchpriority="high">
-        </picture>
-        <video id="campaignVideo" class="campaign-video" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture></video>
-      </div>
       <div class="opening-layout">
         <div class="hero-copy campaign-copy">
           <h1 id="tagline">Made to be worn.</h1>
@@ -78,20 +62,18 @@
             <a class="opening-campaign-link" id="campaignCta" href="#shop" hidden>Explore the campaign <span aria-hidden="true">↗</span></a>
           </div>
         </div>
-        <button class="opening-motion" id="openingMotion" type="button" aria-label="Pause background motion" aria-pressed="false" hidden><span aria-hidden="true" id="openingMotionIcon">Ⅱ</span></button>
+        <div class="campaign-backdrop opening-media" id="heroArt" aria-hidden="true">
+          <picture class="campaign-picture" hidden>
+            <source id="campaignMobileSource" media="(max-width: 760px)">
+            <img id="campaignImage" alt="" decoding="async">
+          </picture>
+        </div>
       </div>
     </section>
 
-    <section id="shop" class="shop section chapter"><div class="section-head"><div><h2>Shop the collection.</h2></div></div><div class="shop-bar"><div class="shop-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="shopSearch" type="search" placeholder="Search pieces, colours, collections" aria-label="Search the collection" autocomplete="off"><kbd aria-hidden="true">/</kbd></div><label class="shop-sort"><span>Sort</span><select id="sizeFilter" aria-label="Filter by size"></select><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="stock">Available first</option></select></label><button type="button" id="filterToggle" class="outline shop-filter-toggle" aria-expanded="false" aria-controls="shopPanel">Filters <b id="filterBadge"></b></button></div><div id="filterButtons" class="chips" role="group" aria-label="Collections"></div><div class="shop-panel" id="shopPanel"><div class="fgroup"><span class="flabel">Size</span><div id="sizeFilters" class="chips" role="group" aria-label="Size"></div></div><div class="fgroup"><label class="flabel" for="priceMax">Price <output id="priceOut"></output></label><input type="range" id="priceMax" min="0" max="100" value="100"></div><label class="stock-filter"><input type="checkbox" id="stockOnly"> Available to buy</label><label class="stock-filter"><input type="checkbox" id="savedOnly"> Saved only</label><button type="button" class="plain" id="clearFilters" hidden>Clear all</button></div><div class="shop-meta"><span id="resultCount" aria-live="polite"></span><div id="activeTags"></div></div><div id="grid" class="product-grid"></div></section>
+    <section id="shop" class="shop section chapter"><div class="section-head"><div><h2 tabindex="-1" id="retailShopTitle">Shop the collection</h2></div></div><div class="shop-bar"><div class="shop-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="shopSearch" type="search" placeholder="Search pieces, colours, collections" aria-label="Search the collection" autocomplete="off"><kbd aria-hidden="true">/</kbd></div><label class="shop-sort"><span>Sort</span><select id="sizeFilter" aria-label="Filter by size" hidden></select><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="stock">Available first</option></select></label><button type="button" id="filterToggle" class="outline shop-filter-toggle" aria-expanded="false" aria-controls="shopPanel">Filters <b id="filterBadge"></b></button></div><div id="filterButtons" class="chips" role="group" aria-label="Collections"></div><div class="shop-panel" id="shopPanel"><div class="fgroup"><span class="flabel">Size</span><div id="sizeFilters" class="chips" role="group" aria-label="Size"></div></div><div class="fgroup"><label class="flabel" for="priceMax">Price <output id="priceOut"></output></label><input type="range" id="priceMax" min="0" max="100" value="100"></div><label class="stock-filter"><input type="checkbox" id="stockOnly"> Available to buy</label><label class="stock-filter"><input type="checkbox" id="savedOnly"> Saved only</label><button type="button" class="plain" id="clearFilters" hidden>Clear all</button></div><div class="shop-meta"><span id="resultCount" aria-live="polite"></span><div id="activeTags"></div></div><div id="grid" class="product-grid"></div></section>
 
-    <div class="ticker" aria-label="A considered wardrobe, made to be worn"><span>A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span></div>
-
-    <section class="new-arrivals chapter" id="new-arrivals" aria-labelledby="arrivalTitle">
-      <div class="arrival-heading"><div><p class="kicker">The pieces, photographed</p><h2 id="arrivalTitle">New to the<br><i>wardrobe.</i></h2></div><a class="text-link" href="#shop">View the full collection <span aria-hidden="true">↗</span></a></div>
-      <div class="arrival-gallery" id="newArrivalGrid" aria-live="polite"><p class="arrival-loading">The collection is opening…</p></div>
-    </section>
-
-    <section class="showroom chapter" id="showroom" aria-labelledby="showroomTitle" hidden>
+    <div class="retail-room" data-room="showroom" hidden><div class="retail-room-bar"><button type="button" class="outline" data-close-room="showroom">← Back to shopping</button></div><section class="showroom chapter" id="showroom" aria-labelledby="showroomTitle" hidden>
       <div class="sr-sticky">
         <div class="sr-type" aria-hidden="true"><span class="sr-word">form</span></div>
         <canvas class="sr-canvas" aria-hidden="true"></canvas>
@@ -103,53 +85,14 @@
         </div>
         <div class="sr-rail" aria-hidden="true"><i></i></div>
       </div>
-    </section>
+    </section><p class="retail-room-empty">The atelier will open when garment photographs are available.</p></div>
 
-    <section class="category-chapter chapter" id="categories" aria-labelledby="categoryTitle">
-      <div class="category-heading">
-        <p class="kicker">The collection, in four perspectives</p>
-        <h2 id="categoryTitle">Find your<br><i>form.</i></h2>
-        <p>Move through the wardrobe by collection, texture and feeling.</p>
-        <div class="category-index"><span>01 — 04</span><span>SELECT A STUDY TO EXPLORE</span></div>
-      </div>
-      <div class="category-gallery" id="categoryGallery" aria-label="Explore the FORM FOUR collections">
-        <article class="category-card" data-category="seasonal">
-          <button type="button" class="category-image" data-collection-nav="seasonal" aria-label="Explore Seasonal studies collection"><img src="https://images.pexels.com/photos/28593649/pexels-photo-28593649/free-photo-of-fashion-editorial-modern-style-in-studio.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1300" alt="Fashion portrait by David Mosquera on Pexels; not a FORM FOUR product or endorsement"><span class="category-number">01</span></button>
-          <div class="category-caption"><div><p class="kicker">The wardrobe / 01</p><h3 data-collection="seasonal">Seasonal studies</h3></div><button type="button" class="category-arrow" data-collection-nav="seasonal" aria-label="Browse Seasonal studies">↗</button></div>
-          <a class="category-credit" href="https://www.pexels.com/photo/fashion-editorial-modern-style-in-studio-28593649/" target="_blank" rel="noreferrer">David Mosquera / Pexels</a>
-        </article>
-        <article class="category-card category-card-offset" data-category="lookbook">
-          <button type="button" class="category-image" data-collection-nav="lookbook" aria-label="Explore the lookbook collection"><img src="https://images.pexels.com/photos/13808617/pexels-photo-13808617.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Fashion portrait by Dennis Truong on Pexels; not a FORM FOUR product or endorsement"><span class="category-number">02</span></button>
-          <div class="category-caption"><div><p class="kicker">A changing edit / 02</p><h3 data-collection="lookbook">The lookbook</h3></div><button type="button" class="category-arrow" data-collection-nav="lookbook" aria-label="Browse the lookbook">↗</button></div>
-          <a class="category-credit" href="https://www.pexels.com/photo/fashion-model-during-a-photo-shoot-in-a-dark-studio-13808617/" target="_blank" rel="noreferrer">Dennis Truong / Pexels</a>
-        </article>
-        <article class="category-card" data-category="studio">
-          <button type="button" class="category-image" data-collection-nav="studio" aria-label="Explore Colour studio collection"><img src="https://images.pexels.com/photos/36976479/pexels-photo-36976479/free-photo-of-portrait-of-woman-in-fashion-studio-setting.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Fashion portrait by Oscar Steiner on Pexels; not a FORM FOUR product or endorsement"><span class="category-number">03</span></button>
-          <div class="category-caption"><div><p class="kicker">Colour & texture / 03</p><h3 data-collection="studio">Colour studio</h3></div><button type="button" class="category-arrow" data-collection-nav="studio" aria-label="Browse Colour studio">↗</button></div>
-          <a class="category-credit" href="https://www.pexels.com/photo/portrait-of-woman-in-fashion-studio-setting-36976479/" target="_blank" rel="noreferrer">Oscar Steiner / Pexels</a>
-        </article>
-        <article class="category-card category-card-offset" data-category="rail">
-          <button type="button" class="category-image" data-collection-nav="rail" aria-label="Explore The rail collection"><img src="https://images.pexels.com/photos/34460726/pexels-photo-34460726.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900" alt="Fashion portrait by Alena Evseenko on Pexels; not a FORM FOUR product or endorsement"><span class="category-number">04</span></button>
-          <div class="category-caption"><div><p class="kicker">Pieces in motion / 04</p><h3 data-collection="rail">The rail</h3></div><button type="button" class="category-arrow" data-collection-nav="rail" aria-label="Browse The rail">↗</button></div>
-          <a class="category-credit" href="https://www.pexels.com/photo/fashionable-woman-in-sunlit-outdoor-portrait-34460727/" target="_blank" rel="noreferrer">Alena Evseenko / Pexels</a>
-        </article>
-      </div>
-    </section>
+<div class="retail-room" data-room="runway" hidden><div class="retail-room-bar"><button type="button" class="outline" data-close-room="runway">← Back to shopping</button></div><section id="runway" class="runway chapter" aria-labelledby="runwayTitle"><div class="runway-head"><div><p class="kicker">An archive in space</p><h2 id="runwayTitle">The rotating edit.</h2><p>Bring a piece into focus. Explore the actual collection in space.</p></div><label class="runway-filter">Collection<select id="runwayFilter"><option value="all">All pieces</option><option value="seasonal">The collection</option><option value="lookbook">Lookbook</option><option value="studio">Colour studio</option><option value="rail">The rail</option></select></label></div><div id="runwayStage" class="runway-stage" aria-label="Spatial product gallery"></div><div class="runway-bottom"><div id="runwayInfo" aria-live="polite"></div><div class="runway-nav"><button type="button" id="runwayPrev" aria-label="Previous piece" disabled>←</button><output id="runwayStatus">00 / 00</output><button type="button" id="runwayNext" aria-label="Next piece" disabled>→</button></div></div></section></div>
+<div class="retail-room" data-room="lookbook" hidden><div class="retail-room-bar"><button type="button" class="outline" data-close-room="lookbook">← Back to shopping</button></div><section id="lookbook" class="lookbook section chapter"><div class="section-head"><div><p class="kicker">The changing edit</p><h2 data-collection="lookbook">The lookbook</h2></div><p>Swipe through the edit. Tap a point to look closer.</p></div><div class="look-stage" id="lookStage"><div class="look-number" id="lookNumber">01</div><div id="lookImage" class="look-image"></div><div class="look-caption" id="lookCaption"></div><div class="look-nav"><button id="prevLook" aria-label="Previous look">←</button><button id="nextLook" aria-label="Next look">→</button></div></div></section></div>
 
-    <section id="runway" class="runway chapter" aria-labelledby="runwayTitle"><div class="runway-head"><div><p class="kicker">An archive in space</p><h2 id="runwayTitle">The rotating edit.</h2><p>Bring a piece into focus. Explore the actual collection in space.</p></div><label class="runway-filter">Collection<select id="runwayFilter"><option value="all">All pieces</option><option value="seasonal">The collection</option><option value="lookbook">Lookbook</option><option value="studio">Colour studio</option><option value="rail">The rail</option></select></label></div><div id="runwayStage" class="runway-stage" aria-label="Spatial product gallery"></div><div class="runway-bottom"><div id="runwayInfo" aria-live="polite"></div><div class="runway-nav"><button type="button" id="runwayPrev" aria-label="Previous piece" disabled>←</button><output id="runwayStatus">00 / 00</output><button type="button" id="runwayNext" aria-label="Next piece" disabled>→</button></div></div></section>
-    <nav class="ff-also" aria-label="More ways to look">
-      <p>Two more ways to look</p>
-      <a href="#showroom"><span>The suspended atelier</span><small>Walk through silk prints ↗</small></a>
-      <a href="#runway"><span>The rotating edit</span><small>Turn the collection in space ↗</small></a>
-    </nav>
+    <div class="retail-room" data-room="studio" hidden><div class="retail-room-bar"><button type="button" class="outline" data-close-room="studio">← Back to shopping</button></div><section id="studio" class="studio section chapter"><div class="section-head"><div><p class="kicker">Colour & texture</p><h2 data-collection="studio">Colour studio</h2></div><p>Open a colour to see the piece in a different light.</p></div><div id="studioGrid" class="studio-grid"></div></section></div>
 
-
-
-    <section id="lookbook" class="lookbook section chapter"><div class="section-head"><div><p class="kicker">The changing edit</p><h2 data-collection="lookbook">The lookbook</h2></div><p>Swipe through the edit. Tap a point to look closer.</p></div><div class="look-stage" id="lookStage"><div class="look-number" id="lookNumber">01</div><div id="lookImage" class="look-image"></div><div class="look-caption" id="lookCaption"></div><div class="look-nav"><button id="prevLook" aria-label="Previous look">←</button><button id="nextLook" aria-label="Next look">→</button></div></div></section>
-
-    <section id="studio" class="studio section chapter"><div class="section-head"><div><p class="kicker">Colour & texture</p><h2 data-collection="studio">Colour studio</h2></div><p>Open a colour to see the piece in a different light.</p></div><div id="studioGrid" class="studio-grid"></div></section>
-
-    <section id="rail" class="hanging-room chapter" aria-labelledby="hanging-title">
+    <div class="retail-room" data-room="rail" hidden><div class="retail-room-bar"><button type="button" class="outline" data-close-room="rail">← Back to shopping</button></div><section id="rail" class="hanging-room chapter" aria-labelledby="hanging-title">
       <div class="hr-mark">FORM FOUR / PIECES IN MOTION</div>
       <div class="hr-stage" id="hr-stage" role="group" aria-label="Interactive garment rail">
         <div class="hr-beam" aria-hidden="true"></div>
@@ -192,17 +135,15 @@
           <p id="hr-feedback" role="status"></p>
         </div>
       </div>
-    </section>
+    </section></div>
   </main>
   <footer class="site-footer chapter">
-    <div class="ff-foot-top">
-      <div><p class="kicker">An independent clothing studio</p><h2 id="footerTitle">Made to be worn,<br><i>not kept.</i></h2><p id="footerContact">Independent clothing studio.</p><a href="#home" class="footer-up">Back to the first frame ↑</a></div>
-      <nav aria-label="Rooms"><h3>The rooms</h3><a href="#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a><a href="#showroom">Atelier</a><a href="#runway">Rotating edit</a></nav>
-      <nav aria-label="Collection"><h3>The collection</h3><a href="#shop">Shop all</a><a href="#new-arrivals">New pieces</a><a href="#lookbook">Lookbook</a><a href="#studio">Colour studio</a></nav>
-      <nav class="footer-links-col" id="legalLinks" aria-label="Information"><h3>Information</h3><button data-page="faq" type="button">FAQ</button><button data-page="shipping" type="button">Shipping</button><button data-page="returns" type="button">Returns</button><button data-page="privacy" type="button">Privacy</button><button data-page="terms" type="button">Terms</button><button data-page="payment" type="button">Payments</button><a href="https://www.pexels.com/license/" target="_blank" rel="noreferrer">Image credits &amp; license</a></nav>
+    <div class="retail-footer-grid">
+      <div><a class="retail-footer-brand" href="#home" data-brand>FORM FOUR</a><p id="footerContact">Independent clothing studio.</p><a href="#shop">Shop all</a></div>
+      <nav aria-label="Customer care" id="legalLinks"><h3>Customer care</h3><button data-page="faq" type="button">FAQ</button><button data-page="shipping" type="button">Shipping</button><button data-page="returns" type="button">Returns</button><button data-page="payment" type="button">Payments</button><button data-page="privacy" type="button">Privacy</button><button data-page="terms" type="button">Terms</button></nav>
+      <div><h3>Explore</h3><a href="#rail">Hanging Room</a><a href="/wardrobe">Wardrobe</a><a href="/fitting-room">Fitting Room</a><details><summary>More studio experiences</summary><a href="#lookbook">Lookbook</a><a href="#studio">Colour studio</a><a href="#showroom">Atelier</a><a href="#runway">Rotating edit</a></details></div>
     </div>
-    <a class="ff-wordmark" href="#home"><span data-brand>FORM FOUR</span></a>
-    <div class="footer-bottom"><small id="storeNotice">Independent clothing studio</small><small>FORM FOUR · MADE TO BE WORN</small></div>
+    <div class="footer-bottom"><small id="storeNotice">Independent clothing studio</small><a href="#home">Back to top ↑</a></div>
   </footer>
   <dialog id="modal" class="store-modal"><button class="modal-close" id="close" aria-label="Close dialog">×</button><div id="modalBody"></div></dialog>
   <div id="toast" role="status" aria-live="polite"></div>

@@ -10,7 +10,8 @@ test('homepage layer is self-hosted, catalogue-only and respects motion settings
   for(const [,file] of css.matchAll(/url\(\/(fonts\/[\w-]+\.woff2)\)/g))assert.ok(readFileSync(new URL('../public/'+file,import.meta.url)).length>1000);
   assert.match(read('fonts/OFL-Instrument-Serif.txt'),/Open Font License/);
   assert.match(read('fonts/OFL-Instrument-Sans.txt'),/Open Font License/);
-  assert.match(js,/sceneCatalogue\(/);
+  assert.match(js,/data-room/);
+  assert.doesNotMatch(js,/renderStory|ff-manifesto/);
   assert.match(read('opening.js'),/mode==='custom'/);
   assert.doesNotMatch(read('opening.js'),/sceneCatalogue\(|data\.products/);
   assert.match(read('opening.css'),/prefers-reduced-motion:reduce/);

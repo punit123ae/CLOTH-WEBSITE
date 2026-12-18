@@ -148,9 +148,11 @@
 
  function useFallback(){mode='fallback';section.classList.remove('sr-gl');section.classList.add('sr-static');section.style.removeProperty('--sr-n');buildFallback();setHud(0)}
 
+ const roomHost=section.closest('.retail-room');
  function build(){
+  if(roomHost?.hidden)return;
   const next=pick();
-  if(!next.length){section.hidden=true;return}
+  if(!next.length){section.hidden=true;section.dataset.key='';return}
   const key=next.map(p=>p.id+p.image).join('|');if(key===section.dataset.key)return;section.dataset.key=key;section.hidden=false;
   items=next.map((p,i)=>({p,w:1.4,h:1.95,seed:i*1.93+.7,gust:0,tex:null,ready:0}));shown=-1;
   if(mode==='pending')mode=!reduced.matches&&initGL()?'gl':'fallback';
@@ -168,13 +170,14 @@
  section.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea'))return;if(e.key==='ArrowRight'){e.preventDefault();hud.next.click()}else if(e.key==='ArrowLeft'){e.preventDefault();hud.prev.click()}});
 
  const grid=document.querySelector('#grid');if(grid)new MutationObserver(build).observe(grid,{childList:true});
+ if(roomHost)new MutationObserver(build).observe(roomHost,{attributes:true,attributeFilter:['hidden']});
  build();
 })();
 
 // Atelier cursor: a decorative trailing ring that settles magnetically on controls.
 // Native cursor stays visible; fine pointers only; disabled for reduced motion.
 (()=>{
- if(!matchMedia('(pointer:fine)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(document.body.classList.contains('retail-store')||!matchMedia('(pointer:fine)').matches||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const ring=document.createElement('div');ring.className='atelier-cursor';ring.setAttribute('aria-hidden','true');document.body.append(ring);
  const SEL='a,button,[role="button"],select,label,.sr-canvas';
  let x=-100,y=-100,tx=-100,ty=-100,s=1,ts=1,raf=0,target=null;

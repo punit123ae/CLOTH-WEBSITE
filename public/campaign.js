@@ -41,7 +41,7 @@
   const title=hero.title||settings.tagline||'Made to be worn.';
   text(q('#tagline'),title);text(q('#intro'),hero.description||settings.intro||'A considered wardrobe. Four perspectives on everyday dressing.');
   const cta=q('#campaignCta'),ctaLabel=hero.ctaLabel||settings.hero_cta||'Shop the collection';
-  const linked=Boolean(hero.productId&&productFor(hero.productId)),target=hero.ctaTarget||'#shop';
+  const linked=Boolean(hero.productId&&productFor(hero.productId)),target=['#categories','#new-arrivals'].includes(hero.ctaTarget)?'#shop':(hero.ctaTarget||'#shop');
   const setLabel=(node,label)=>node?.replaceChildren(document.createTextNode(label+' '),Object.assign(document.createElement('span'),{textContent:'↗'}));
   if(newOpening){
    const shopping=q('#openingShop'),customTarget=linked||target!=='#shop';
@@ -96,7 +96,7 @@
  }
  function motion(){
   const rm=media,home=q('#home');
-  if(!home)return;
+  if(!home||home.classList.contains('opening-hero'))return;
   const updateShift=()=>{const r=home.getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/Math.max(1,r.height)));home.style.setProperty('--campaign-shift',(-p*30)+'px')};
   let raf=0;addEventListener('scroll',()=>{if(!raf&&!rm.matches)raf=requestAnimationFrame(()=>{raf=0;updateShift()})},{passive:true});updateShift();
   if('IntersectionObserver'in window){const io=new IntersectionObserver(entries=>entries.forEach(e=>e.target.classList.toggle('is-visible',e.isIntersecting)),{threshold:.08,rootMargin:'0px 0px -7% 0px'});document.querySelectorAll('.chapter').forEach(n=>io.observe(n))}
