@@ -11,7 +11,9 @@ test('homepage layer is self-hosted, catalogue-only and respects motion settings
   assert.match(read('fonts/OFL-Instrument-Serif.txt'),/Open Font License/);
   assert.match(read('fonts/OFL-Instrument-Sans.txt'),/Open Font License/);
   assert.match(js,/sceneCatalogue\(/);
-  assert.match(js,/mode==='custom'/);
+  assert.match(read('opening.js'),/mode==='custom'/);
+  assert.doesNotMatch(read('opening.js'),/sceneCatalogue\(|data\.products/);
+  assert.match(read('opening.css'),/prefers-reduced-motion:reduce/);
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.doesNotMatch(js,/innerHTML|try-?on/i);
 });

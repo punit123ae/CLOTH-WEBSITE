@@ -254,3 +254,9 @@ Local only. Not committed, not deployed, no production data touched. 78 automate
 ### Migration 0018 upgrade
 - Back up D1, apply 0015–0017 first, then run `migrations/0018_accounts_discounts_inventory.sql` once with `wrangler d1 execute <DB> --remote --file=...`. It is not safe to re-run and is not in the admin "Apply database update" button.
 - Tested on a fresh in-memory SQLite database only, not real D1 or a populated copy. No real mail provider exists; verification and reset work only with the test outbox.
+
+## Shop-first homepage (2026-12-18)
+- Approved design: short permanent cinematic hero, with a single skippable 1.5-second session intro and six-second silent brand-artwork loop; no default catalogue-dependent model/garment scene. The actual shop grid, search, filters, product-detail and bag actions follow the hero immediately. Editorial rooms remain below.
+- See `docs/OPENING-SHOP-FIRST.md` for implementation, media provenance, custom campaign behavior and playback fallbacks. The generated silk image and animated-still film are self-hosted. No new external service, secret, dependency, database migration, admin route or Worker binding.
+- Automated verification: 98 tests passed, including shop placement, permanent hero, campaign fallback, motion preferences, media serving and the pre-existing backend regressions. The owner reviewed the standalone mock-data preview; actual desktop/mobile browser visual verification is pending because this environment's Chromium executable was missing. The preview is not a production checkout.
+- Next work: fresh security/production audit and browser regression checks with synthetic data. Revisit previous outstanding privacy, inventory/payment/order and access-control checks against the current source; do not assume prior mock results prove live behavior. No migration is required specifically for this frontend change. Deploy only with separate authorization.

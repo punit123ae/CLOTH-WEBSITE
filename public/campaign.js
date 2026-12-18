@@ -29,17 +29,26 @@
  function update(data){
   latest=data||{};
   const settings=latest.settings||{},campaign=latest.campaign?.mode==='custom'?latest.campaign:null,hero=campaign?.hero||{};
+  const newOpening=Boolean(q('#home.opening-hero'));
   const desktop=hero.desktopImage||roots.hero,mobileSrc=hero.mobileImage||hero.desktopImage||roots.mobile;
   const image=q('#campaignImage'),source=q('#campaignMobileSource'),video=q('#campaignVideo'),credit=q('#campaignPhotoCredit');
+  if(!newOpening){
   if(image){imageWithFallback(image,desktop,roots.hero);image.alt=hero.desktopImage?'FORM FOUR campaign photograph':'Licensed editorial fashion portrait by Khánh LP for Pexels; the model is not FORM FOUR talent or an endorser';image.style.setProperty('--hero-x',(hero.focalX??55)+'%');image.style.setProperty('--hero-y',(hero.focalY??32)+'%');image.style.setProperty('--hero-mobile-x',(hero.mobileFocalX??54)+'%');image.style.setProperty('--hero-mobile-y',(hero.mobileFocalY??28)+'%')}
   if(source)source.srcset=mobileSrc;
   if(credit){credit.hidden=Boolean(hero.desktopImage);credit.href='https://www.pexels.com/photo/elegant-woman-posing-in-fashion-studio-37233411/';credit.textContent='Photo: Khánh LP / Pexels · Editorial stock image; model is not FORM FOUR talent or an endorser.'}
   imageWithFallback(q('#campaignPlateOne'),roots.one,roots.one);imageWithFallback(q('#campaignPlateTwo'),roots.two,roots.two);
+  }
   const title=hero.title||settings.tagline||'Made to be worn.';
   text(q('#tagline'),title);text(q('#intro'),hero.description||settings.intro||'A considered wardrobe. Four perspectives on everyday dressing.');
-  const cta=q('#campaignCta'),ctaLabel=hero.ctaLabel||settings.hero_cta||'Discover the collection';
-  if(cta){cta.replaceChildren(document.createTextNode(ctaLabel+' '),Object.assign(document.createElement('span'),{textContent:'↗'}));cta.href=hero.ctaTarget||'#shop';cta.onclick=e=>{if(hero.productId&&productFor(hero.productId)){e.preventDefault();window.FormFourStore?.openProduct(hero.productId)}}}
-  if(video){
+  const cta=q('#campaignCta'),ctaLabel=hero.ctaLabel||settings.hero_cta||'Shop the collection';
+  const linked=Boolean(hero.productId&&productFor(hero.productId)),target=hero.ctaTarget||'#shop';
+  const setLabel=(node,label)=>node?.replaceChildren(document.createTextNode(label+' '),Object.assign(document.createElement('span'),{textContent:'↗'}));
+  if(newOpening){
+   const shopping=q('#openingShop'),customTarget=linked||target!=='#shop';
+   if(shopping)setLabel(shopping,customTarget?'Shop the collection':ctaLabel);
+   if(cta){cta.hidden=!customTarget;setLabel(cta,hero.ctaLabel||'Explore the campaign');cta.href=target;cta.onclick=e=>{if(linked){e.preventDefault();window.FormFourStore?.openProduct(hero.productId)}}}
+  }else if(cta){setLabel(cta,ctaLabel);cta.href=target;cta.onclick=e=>{if(linked){e.preventDefault();window.FormFourStore?.openProduct(hero.productId)}}}
+  if(video&&!newOpening){
    video.classList.remove('ready');video.pause();video.removeAttribute('src');video.load();
    if(hero.video){video.src=hero.video;video.poster=desktop;video.onloadeddata=()=>video.classList.add('ready');video.onerror=()=>video.classList.remove('ready')}
   }
@@ -64,7 +73,7 @@
   });
   renderArrivals(latest.products||[],settings);
   const ioTarget=q('#home');
-  if(video&&hero.video&&ioTarget&&'IntersectionObserver'in window&&!media.matches){
+  if(!newOpening&&video&&hero.video&&ioTarget&&'IntersectionObserver'in window&&!media.matches){
    const io=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){if(!video.dataset.held)video.play().catch(()=>{})}else video.pause()}},{threshold:.12});io.observe(ioTarget);
   }
  }

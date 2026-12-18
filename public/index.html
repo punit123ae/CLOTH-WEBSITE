@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/product-view.css">
   <link rel="stylesheet" href="/home.css">
   <link rel="stylesheet" href="/art.css">
+  <link rel="stylesheet" href="/opening.css">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script defer src="/shared.js"></script><script defer src="/tracking.js"></script>
   <script defer src="/app.js"></script><script defer src="/account.js"></script>
@@ -35,14 +36,15 @@
   <script defer src="/runway.js"></script>
   <script defer src="/experience.js"></script>
   <script defer src="/showroom.js"></script>
+  <script defer src="/opening.js"></script>
   <script defer src="/home.js"></script>
   <script defer src="/art.js"></script>
 <link rel="stylesheet" href="/ecommerce.css"><link rel="stylesheet" href="/readable.css"></head>
 <body class="store campaign-store">
-  <div class="opening-curtain" aria-hidden="true"><span>FORM <i>/</i> FOUR</span></div>
   <header class="nav site-nav">
     <a class="wordmark" href="#home" data-brand data-logo>FORM FOUR</a>
     <nav aria-label="Main navigation">
+      <a href="#shop" class="opening-nav-shop">Shop</a>
       <a href="#showroom">Atelier</a>
       <a href="#categories">Collections</a>
       <a href="#runway">Archive</a>
@@ -58,31 +60,29 @@
     </div>
   </header>
   <main>
-    <section class="hero campaign-hero chapter" id="home" aria-labelledby="tagline">
-      <div class="campaign-backdrop" id="heroArt">
-        <picture class="campaign-picture">
-          <source id="campaignMobileSource" media="(max-width: 760px)" srcset="https://images.pexels.com/photos/34460726/pexels-photo-34460726.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=900">
-          <img id="campaignImage" src="https://images.pexels.com/photos/37233411/pexels-photo-37233411/free-photo-of-elegant-woman-posing-in-fashion-studio.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=2200" alt="Licensed editorial fashion portrait by Khánh LP for Pexels; the model is not FORM FOUR talent or an endorser" fetchpriority="high">
+    <section class="hero campaign-hero chapter opening-hero" id="home" aria-labelledby="tagline">
+      <div class="campaign-backdrop opening-media" id="heroArt" aria-hidden="true">
+        <video id="openingAmbient" class="opening-ambient" data-src="/opening-assets/silk-gallery-loop.mp4" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture></video>
+        <picture class="campaign-picture" hidden>
+          <source id="campaignMobileSource" media="(max-width: 760px)">
+          <img id="campaignImage" alt="" fetchpriority="high">
         </picture>
-        <video id="campaignVideo" class="campaign-video" muted loop playsinline preload="none" aria-hidden="true"></video>
-        <div class="campaign-light" aria-hidden="true"></div>
-        <div id="heroCards" hidden aria-hidden="true"></div>
+        <video id="campaignVideo" class="campaign-video" muted loop playsinline preload="none" tabindex="-1" disablepictureinpicture></video>
       </div>
-      <div class="campaign-topline"><span>FORM FOUR <i>—</i> THE WARDROBE IN MOTION</span><span>INDEPENDENT CLOTHING STUDIO</span></div>
-      <div class="hero-copy campaign-copy">
-        <p class="kicker"><span class="dot"></span> A study in everyday form</p>
-        <h1 id="tagline">Made to be worn.</h1>
-        <p id="intro">A considered wardrobe. Four perspectives on everyday dressing.</p>
-        <a class="primary link campaign-cta" id="campaignCta" href="#shop">Discover the collection <span aria-hidden="true">↗</span></a>
-        <div class="hero-index"><span>THE FORM FOUR WARDROBE</span><span>NO. 01 / 04</span></div>
+      <div class="opening-layout">
+        <div class="hero-copy campaign-copy">
+          <h1 id="tagline">Made to be worn.</h1>
+          <p id="intro">A considered wardrobe. Four perspectives on everyday dressing.</p>
+          <div class="opening-actions">
+            <a class="primary link campaign-cta" id="openingShop" href="#shop">Shop the collection <span aria-hidden="true">↗</span></a>
+            <a class="opening-campaign-link" id="campaignCta" href="#shop" hidden>Explore the campaign <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <button class="opening-motion" id="openingMotion" type="button" aria-label="Pause background motion" aria-pressed="false" hidden><span aria-hidden="true" id="openingMotionIcon">Ⅱ</span></button>
       </div>
-      <div class="campaign-plates" aria-hidden="true">
-        <figure class="campaign-plate campaign-plate-main"><img id="campaignPlateOne" src="https://images.pexels.com/photos/13808617/pexels-photo-13808617.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=1000" alt=""><figcaption>FORM STUDY / 02</figcaption></figure>
-        <figure class="campaign-plate campaign-plate-detail"><img id="campaignPlateTwo" src="https://images.pexels.com/photos/36976479/pexels-photo-36976479/free-photo-of-portrait-of-woman-in-fashion-studio-setting.jpeg?auto=compress&amp;cs=tinysrgb&amp;w=700" alt=""><figcaption>LIGHT STUDY / 03</figcaption></figure>
-      </div>
-      <a class="campaign-photo-credit" id="campaignPhotoCredit" href="https://www.pexels.com/photo/elegant-woman-posing-in-fashion-studio-37233411/" target="_blank" rel="noreferrer">Photo: Khánh LP / Pexels · Editorial stock image; model is not FORM FOUR talent or an endorser.</a>
-      <div class="campaign-scroll" aria-hidden="true"><span>SCROLL TO EXPLORE</span><i></i></div>
     </section>
+
+    <section id="shop" class="shop section chapter"><div class="section-head"><div><h2>Shop the collection.</h2></div></div><div class="shop-bar"><div class="shop-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="shopSearch" type="search" placeholder="Search pieces, colours, collections" aria-label="Search the collection" autocomplete="off"><kbd aria-hidden="true">/</kbd></div><label class="shop-sort"><span>Sort</span><select id="sizeFilter" aria-label="Filter by size"></select><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="stock">Available first</option></select></label><button type="button" id="filterToggle" class="outline shop-filter-toggle" aria-expanded="false" aria-controls="shopPanel">Filters <b id="filterBadge"></b></button></div><div id="filterButtons" class="chips" role="group" aria-label="Collections"></div><div class="shop-panel" id="shopPanel"><div class="fgroup"><span class="flabel">Size</span><div id="sizeFilters" class="chips" role="group" aria-label="Size"></div></div><div class="fgroup"><label class="flabel" for="priceMax">Price <output id="priceOut"></output></label><input type="range" id="priceMax" min="0" max="100" value="100"></div><label class="stock-filter"><input type="checkbox" id="stockOnly"> Available to buy</label><label class="stock-filter"><input type="checkbox" id="savedOnly"> Saved only</label><button type="button" class="plain" id="clearFilters" hidden>Clear all</button></div><div class="shop-meta"><span id="resultCount" aria-live="polite"></span><div id="activeTags"></div></div><div id="grid" class="product-grid"></div></section>
 
     <div class="ticker" aria-label="A considered wardrobe, made to be worn"><span>A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span><span aria-hidden="true">A considered wardrobe · Made to be worn ·</span></div>
 
@@ -143,7 +143,7 @@
       <a href="#runway"><span>The rotating edit</span><small>Turn the collection in space ↗</small></a>
     </nav>
 
-    <section id="shop" class="shop section chapter"><div class="section-head"><div><p class="kicker">The collection, in detail</p><h2>The everyday edit.</h2></div><p>Clothing for the way you move.</p></div><div class="shop-bar"><div class="shop-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M13 13l4.5 4.5"/></svg><input id="shopSearch" type="search" placeholder="Search pieces, colours, collections" aria-label="Search the collection" autocomplete="off"><kbd aria-hidden="true">/</kbd></div><label class="shop-sort"><span>Sort</span><select id="sizeFilter" aria-label="Filter by size"></select><select id="sort" aria-label="Sort products"><option value="featured">Featured</option><option value="low">Price: low to high</option><option value="high">Price: high to low</option><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="stock">Available first</option></select></label><button type="button" id="filterToggle" class="outline shop-filter-toggle" aria-expanded="false" aria-controls="shopPanel">Filters <b id="filterBadge"></b></button></div><div id="filterButtons" class="chips" role="group" aria-label="Collections"></div><div class="shop-panel" id="shopPanel"><div class="fgroup"><span class="flabel">Size</span><div id="sizeFilters" class="chips" role="group" aria-label="Size"></div></div><div class="fgroup"><label class="flabel" for="priceMax">Price <output id="priceOut"></output></label><input type="range" id="priceMax" min="0" max="100" value="100"></div><label class="stock-filter"><input type="checkbox" id="stockOnly"> Available to buy</label><label class="stock-filter"><input type="checkbox" id="savedOnly"> Saved only</label><button type="button" class="plain" id="clearFilters" hidden>Clear all</button></div><div class="shop-meta"><span id="resultCount" aria-live="polite"></span><div id="activeTags"></div></div><div id="grid" class="product-grid"></div></section>
+
 
     <section id="lookbook" class="lookbook section chapter"><div class="section-head"><div><p class="kicker">The changing edit</p><h2 data-collection="lookbook">The lookbook</h2></div><p>Swipe through the edit. Tap a point to look closer.</p></div><div class="look-stage" id="lookStage"><div class="look-number" id="lookNumber">01</div><div id="lookImage" class="look-image"></div><div class="look-caption" id="lookCaption"></div><div class="look-nav"><button id="prevLook" aria-label="Previous look">←</button><button id="nextLook" aria-label="Next look">→</button></div></div></section>
 

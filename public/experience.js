@@ -5,16 +5,7 @@
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),nav=document.querySelector('.nav'),navLinks=nav?.querySelector('nav'),runway=document.querySelector('#runway'),rail=document.querySelector('#rail');
  if(!nav||!navLinks||!runway)return;
 
- // A brief first-visit brand opening, with an explicit skip and reduced-motion bypass.
- let openingSeen=false;try{openingSeen=sessionStorage.getItem('ff-atelier-opening')==='1';if(!reduced.matches&&!location.hash)sessionStorage.setItem('ff-atelier-opening','1')}catch{}
- if(!openingSeen&&!reduced.matches&&!location.hash){
-  const opening=document.createElement('div'),inner=document.createElement('div'),mark=document.createElement('span'),sub=document.createElement('p'),skip=document.createElement('button');
-  opening.className='atelier-opening';inner.className='atelier-opening-inner';mark.className='atelier-mark';mark.dataset.brand='';mark.dataset.logo='';mark.textContent='FORM / FOUR';sub.textContent='THE DIGITAL ATELIER';skip.type='button';skip.textContent='Skip opening ↗';inner.append(mark,sub);opening.append(inner,skip);document.body.append(opening);
-  const dismiss=()=>{clearTimeout(timer);opening.remove();document.removeEventListener('keydown',key);document.removeEventListener('focusin',focus);reduced.removeEventListener('change',dismiss);removeEventListener('pagehide',dismiss)};
-  const key=e=>{if(e.key==='Escape'||e.key==='Tab')dismiss()},focus=e=>{if(!opening.contains(e.target))dismiss()};
-  skip.addEventListener('click',dismiss);document.addEventListener('keydown',key);document.addEventListener('focusin',focus);reduced.addEventListener('change',dismiss);addEventListener('pagehide',dismiss);
-  const timer=setTimeout(dismiss,1650),brand=nav.querySelector('[data-brand]');if(brand?.querySelector('img'))mark.replaceChildren(brand.querySelector('img').cloneNode(true));
- }
+ // The opening sequence is owned by opening.js.
 
  // Keep a subtle page-position cue while section transitions carry the story.
  const readingProgress=document.createElement('div');readingProgress.className='atelier-progress';readingProgress.setAttribute('aria-hidden','true');document.body.append(readingProgress);
